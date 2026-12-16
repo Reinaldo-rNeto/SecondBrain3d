@@ -88,7 +88,7 @@ SB.busca = (function () {
 
   // Minúsculas e sem acento: "Segurança" vira "seguranca"
   function normalizar(s) {
-    return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   }
 
   // Estrela mais próxima de (x, y) dentro de raio px; null se nenhuma
