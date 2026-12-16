@@ -125,7 +125,7 @@ vendor/three/       three.min.js, OrbitControls, EffectComposer, UnrealBloomPass
 1. `gerar.py` + testes com vault de exemplo.
 2. Cena base: fundo, buraco negro, bloom, controles de câmera.
 3. Notas, layout por área, ligações, rótulos. **Feita** (2026-12-15): estrelas em 1 draw call, ligações em 1, rótulos HTML, sincronia ao vivo com `gerar.py --observar`. Conferida no navegador: 308 estrelas e 1279 ligações, criação de nota aparece em ~2 s, ~30 fps no painel embutido.
-4. Interação: hover, clique, painel, Obsidian, lista de páginas.
+4. Interação: hover, clique com voo de câmera, painel, Obsidian, lista de páginas com busca. **Implementada** (2026-12-15), conferência manual restante em `docs/verificacao-fase4.md`.
 5. Home com cartões e gráficos.
 6. Ajuste fino: mobile, desempenho, capturas no README.
 7. (fase 2 do projeto) Empacotar como app.

@@ -30,6 +30,10 @@ Depois dê duplo clique no `index.html`. Ele abre por `file://`, sem servidor e 
 
 Para ajustar cores, tamanhos e velocidades, edite `js/config.js` e recarregue a página.
 
+## Interação
+
+Passe o mouse sobre uma estrela para ver o título. Clique (ou toque) para a câmera voar até ela: as ligações acendem e o painel mostra título, área, tags, data, ligações, notas ligadas e o botão para abrir no Obsidian. Clique numa nota ligada para pular para ela. Esc, clique no vazio ou "Fechar" voltam a câmera. O botão "Páginas" abre a lista com busca por título, área e tag (com ou sem acento). Teste das funções de busca: `node tests/test_busca.js`.
+
 ## Telas
 
 Fase 3 (cada nota é uma estrela, agrupada por área, com ligações entre notas e rótulos por área; os rótulos são HTML e não aparecem nas capturas do canvas).
