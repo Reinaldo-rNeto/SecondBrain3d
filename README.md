@@ -20,8 +20,14 @@ Testes (rodam sobre o vault fictício em `exemplo/`):
 python -m unittest discover -s tests -v
 ```
 
-Depois abra o `index.html` no navegador.
+Depois dê duplo clique no `index.html`. Ele abre por `file://`, sem servidor e sem internet: o Three.js r147 já está em `vendor/three/`. Arraste para girar a câmera e use a roda do mouse ou o gesto de pinça para dar zoom. A rotação automática volta 4 s depois que você solta.
+
+Para ajustar cores, tamanhos e velocidades, edite `js/config.js` e recarregue a página.
 
 ## Telas
 
-(capturas reais entram aqui quando a primeira versão estiver rodando)
+Fase 2 (cena base: buraco negro, estrelas, nebulosa e cometas; as notas entram na fase 3).
+
+| Desktop | Celular |
+|---|---|
+| ![Cena base no desktop](docs/img/fase2-desktop.png) | ![Cena base no celular](docs/img/fase2-celular.png) |
