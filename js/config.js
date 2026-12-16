@@ -46,7 +46,25 @@ SB.config = {
   // Fundo
   estrelas: { quantidade: 4000, raioMin: 400, raioMax: 900 },
   nebulosa: { raio: 1500, intensidade: 0.12 },
-  cometas: { quantidade: 3, raioMin: 110, raioMax: 300, pontosCauda: 64 }
+  cometas: { quantidade: 3, raioMin: 110, raioMax: 300, pontosCauda: 64 },
+
+  // Fase 3: onde ficam os aglomerados de notas. Raio do aglomerado = raioBase + raioPorRaiz * sqrt(notas).
+  // As áreas de ordemAreas têm ângulo fixo no anel (área nova não move as outras);
+  // áreas fora da lista vão para uma órbita externa, com ângulo vindo do próprio id.
+  layout: {
+    raioAnel: 120, inclinacao: 0.35, raioBase: 6, raioPorRaiz: 4, orbitaExtra: 1.45,
+    ordemAreas: ['projetos', 'dados', 'sistemas', 'pesquisa', 'seguranca', 'pessoal',
+                 'diario', 'inbox', 'arquivo', 'Clippings', 'outros']
+  },
+
+  // Fase 3: aparência das estrelas (tamanho em px base, cresce com o grau) e das ligações
+  estrelas3d: {
+    tamanhoMin: 2.2, tamanhoPorGrau: 0.35, tamanhoMax: 9, tamanhoHub: 1.6,
+    corHub: '#FFC857', fadeMs: 700, opacidadeLinha: 0.12
+  },
+
+  // Fase 3: com que frequência a página relê data.js e quando avisa que o observador parou
+  sincronia: { intervaloMs: 3000, atrasoAvisoMs: 15000 }
 };
 
 // Ruído de valor 3D com fbm (soma de oitavas). Usado nos shaders do disco, da lente e da nebulosa.
