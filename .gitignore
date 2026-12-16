@@ -1,0 +1,23 @@
+# Segredos (nunca no git)
+.env
+.env.*
+chave*.txt
+*.key
+*.pem
+
+# Dados gerados do vault (metadados pessoais: titulos, tags, sessoes)
+data.json
+data.js
+
+# Lixo de build e ambiente
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+dist/
+build/
+
+# Arquivos do Claude (nunca vao pro git)
+CLAUDE.md
+CLAUDE.local.md
+.claude/
