@@ -34,6 +34,41 @@ body {
   touch-action: none;
 }
 
+/* Camada dos rótulos de área (fase 3): cobre a cena e não captura toque nem clique */
+#rotulos {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Cada rótulo é posicionado por transform (js/rotulos.js); a cor vem da área */
+.rotulo-area {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  gap: 0.4em;
+  align-items: baseline;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 6px #02030a, 0 0 2px #02030a;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.rotulo-contagem {
+  font-size: 0.7em;
+  opacity: 0.6;
+}
+
+@media (max-width: 768px) {
+  .rotulo-area {
+    font-size: 0.65rem;
+  }
+}
+
 /* Mensagem quando não há WebGL: centralizada, legível no celular */
 #erro {
   position: fixed;
