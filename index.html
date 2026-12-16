@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<!--
+  Second Brain 3D: página principal (fase 2, cena base).
+
+  O que faz: mostra o buraco negro (esfera, disco de acreção, anel de lente)
+  sobre um fundo de estrelas, nebulosa cinza e cometas, com bloom e câmera orbital.
+
+  Como usar: dar duplo clique neste arquivo. Abre por file://, sem servidor e sem internet.
+
+  Perguntas rápidas:
+  - Por que tantos <script> em vez de módulos? Módulos ES são bloqueados em file://.
+    Cada script pendura o que cria em window.SB e o app.js junta tudo.
+  - De onde vem o Three.js? vendor/three/, baixado uma vez do pacote three@0.147.0.
+  - A ordem dos scripts importa? Sim: Three.js, depois os shaders e passes de pós-processamento,
+    os controles, a configuração, as partes da cena e por último o app.js.
+-->
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Second Brain 3D</title>
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+  <!-- O canvas do Three.js é colocado aqui pelo app.js -->
+  <div id="cena"></div>
+
+  <!-- Aparece só quando o navegador não tem WebGL -->
+  <p id="erro" hidden>
+    Este navegador não conseguiu iniciar o WebGL, que a cena 3D precisa.
+    Tente abrir no Chrome, Edge ou Firefox atualizados, com aceleração de hardware ligada.
+  </p>
+
+  <!-- Three.js r147 e extras (examples/js), todos locais -->
+  <script src="vendor/three/three.min.js"></script>
+  <script src="vendor/three/CopyShader.js"></script>
+  <script src="vendor/three/LuminosityHighPassShader.js"></script>
+  <script src="vendor/three/EffectComposer.js"></script>
+  <script src="vendor/three/RenderPass.js"></script>
+  <script src="vendor/three/ShaderPass.js"></script>
+  <script src="vendor/three/UnrealBloomPass.js"></script>
+  <script src="vendor/three/OrbitControls.js"></script>
+
+  <!-- Código do projeto -->
+  <script src="js/config.js"></script>
+  <script src="js/fundo.js"></script>
+  <script src="js/buracoNegro.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+/*
+  Second Brain 3D: estilo da página.
+
+  O que faz: deixa a cena em tela cheia, sem rolagem, e formata a mensagem de erro do WebGL.
+  Como usar: carregado pelo index.html; não precisa de build.
+
+  Perguntas rápidas:
+  - Por que 100dvh? No celular, 100vh conta a barra do navegador e corta a cena; dvh acompanha.
+  - Por que touch-action: none? Para o arrastar com o dedo girar a câmera em vez de rolar a página.
+*/
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #02030a; /* mesma cor do fundo da cena, evita piscar branco ao abrir */
+  color: #c8ccd6;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Área da cena: ocupa a tela inteira */
+#cena {
+  position: fixed;
+  inset: 0;
+  height: 100vh;
+  height: 100dvh;
+}
+
+#cena canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* Mensagem quando não há WebGL: centralizada, legível no celular */
+#erro {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  max-width: 32rem;
+  height: fit-content;
+  padding: 1.5rem;
+  font-size: 1rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+#erro[hidden] {
+  display: none;
+}
