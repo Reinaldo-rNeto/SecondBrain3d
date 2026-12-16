@@ -20,13 +20,25 @@ Testes (rodam sobre o vault fictício em `exemplo/`):
 python -m unittest discover -s tests -v
 ```
 
+Para a cena acompanhar o vault ao vivo, deixe o observador rodando em outro terminal e abra o `index.html`. Ele regrava `data.js` quando uma nota muda e a página recarrega os dados sozinha em poucos segundos (o canto superior mostra "atualizado há Xs", ou "observador desligado" se ele parar):
+
+```powershell
+python gerar.py --observar
+```
+
 Depois dê duplo clique no `index.html`. Ele abre por `file://`, sem servidor e sem internet: o Three.js r147 já está em `vendor/three/`. Arraste para girar a câmera e use a roda do mouse ou o gesto de pinça para dar zoom. A rotação automática volta 4 s depois que você solta.
 
 Para ajustar cores, tamanhos e velocidades, edite `js/config.js` e recarregue a página.
 
 ## Telas
 
-Fase 2 (cena base: buraco negro, estrelas, nebulosa e cometas; as notas entram na fase 3).
+Fase 3 (cada nota é uma estrela, agrupada por área, com ligações entre notas e rótulos por área; os rótulos são HTML e não aparecem nas capturas do canvas).
+
+| Desktop | Celular |
+|---|---|
+| ![Notas como estrelas no desktop](docs/img/fase3-desktop.png) | ![Notas como estrelas no celular](docs/img/fase3-celular.png) |
+
+Fase 2 (cena base: buraco negro, estrelas, nebulosa e cometas).
 
 | Desktop | Celular |
 |---|---|
