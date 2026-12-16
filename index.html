@@ -1,16 +1,20 @@
 <!DOCTYPE html>
 <!--
-  Second Brain 3D: página principal (fase 2, cena base).
+  Second Brain 3D: página principal (fase 3, notas como estrelas).
 
   O que faz: mostra o buraco negro (esfera, disco de acreção, anel de lente)
   sobre um fundo de estrelas, nebulosa cinza e cometas, com bloom e câmera orbital.
+  Cada nota do vault é uma estrela, agrupada por área, com ligações e rótulos por área.
 
-  Como usar: dar duplo clique neste arquivo. Abre por file://, sem servidor e sem internet.
+  Como usar: dar duplo clique neste arquivo (abre por file://, sem servidor e sem internet).
+  Para a página acompanhar o vault ao vivo, deixe rodando em outro terminal:
+    python gerar.py --observar
 
   Perguntas rápidas:
   - Por que tantos <script> em vez de módulos? Módulos ES são bloqueados em file://.
     Cada script pendura o que cria em window.SB e o app.js junta tudo.
   - De onde vem o Three.js? vendor/three/, baixado uma vez do pacote three@0.147.0.
+  - De onde vêm as notas? De data.js (gerado por gerar.py); o sincronia.js o recarrega sozinho.
   - A ordem dos scripts importa? Sim: Three.js, depois os shaders e passes de pós-processamento,
     os controles, a configuração, as partes da cena e por último o app.js.
 -->
@@ -24,6 +28,10 @@
 <body>
   <!-- O canvas do Three.js é colocado aqui pelo app.js -->
   <div id="cena"></div>
+
+  <!-- Rótulos das áreas (js/rotulos.js) e estado da sincronia com o vault (js/sincronia.js) -->
+  <div id="rotulos"></div>
+  <p id="sync"></p>
 
   <!-- Aparece só quando o navegador não tem WebGL -->
   <p id="erro" hidden>
@@ -41,10 +49,17 @@
   <script src="vendor/three/UnrealBloomPass.js"></script>
   <script src="vendor/three/OrbitControls.js"></script>
 
+  <!-- Dados do vault (gerados por gerar.py) -->
+  <script src="data.js"></script>
+
   <!-- Código do projeto -->
   <script src="js/config.js"></script>
+  <script src="js/layout.js"></script>
   <script src="js/fundo.js"></script>
   <script src="js/buracoNegro.js"></script>
+  <script src="js/estrelas.js"></script>
+  <script src="js/rotulos.js"></script>
+  <script src="js/sincronia.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

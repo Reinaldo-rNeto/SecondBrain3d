@@ -21,7 +21,7 @@ SB.config = {
   corFundo: 0x02030a,
 
   // Câmera: posição inicial (y baixo = disco quase de perfil, como na referência) e limites de zoom
-  camera: { fov: 50, posicao: [0, 9, 70], distMin: 20, distMax: 400 },
+  camera: { fov: 50, posicao: [0, 110, 330], distMin: 20, distMax: 400 },
 
   // Rotação automática da câmera e tempo parado até ela voltar (ms)
   rotacao: 0.35,
@@ -59,8 +59,8 @@ SB.config = {
 
   // Fase 3: aparência das estrelas (tamanho em px base, cresce com o grau) e das ligações
   estrelas3d: {
-    tamanhoMin: 2.2, tamanhoPorGrau: 0.35, tamanhoMax: 9, tamanhoHub: 1.6,
-    corHub: '#FFC857', fadeMs: 700, opacidadeLinha: 0.12
+    tamanhoMin: 3.5, tamanhoPorGrau: 0.45, tamanhoMax: 14, tamanhoHub: 1.6,
+    corHub: '#FFC857', fadeMs: 700, opacidadeLinha: 0.05
   },
 
   // Fase 3: com que frequência a página relê data.js e quando avisa que o observador parou
