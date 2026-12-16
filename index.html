@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Second Brain 3D: página principal (fase 3, notas como estrelas).
+  Second Brain 3D: página principal (fase 4, interação).
 
   O que faz: mostra o buraco negro (esfera, disco de acreção, anel de lente)
   sobre um fundo de estrelas, nebulosa cinza e cometas, com bloom e câmera orbital.
@@ -15,6 +15,8 @@
     Cada script pendura o que cria em window.SB e o app.js junta tudo.
   - De onde vem o Three.js? vendor/three/, baixado uma vez do pacote three@0.147.0.
   - De onde vêm as notas? De data.js (gerado por gerar.py); o sincronia.js o recarrega sozinho.
+  - Quem cuida do clique? busca.js (escolha e filtro, puro), painel.js (detalhe e lista) e interacao.js
+    (ponteiro e voo da câmera). Passe o mouse numa estrela, clique, ou use o botão Páginas.
   - A ordem dos scripts importa? Sim: Three.js, depois os shaders e passes de pós-processamento,
     os controles, a configuração, as partes da cena e por último o app.js.
 -->
@@ -32,6 +34,14 @@
   <!-- Rótulos das áreas (js/rotulos.js) e estado da sincronia com o vault (js/sincronia.js) -->
   <div id="rotulos"></div>
   <p id="sync"></p>
+
+  <!-- Barra superior (fase 4): botão da lista de páginas -->
+  <nav id="barra"><button type="button" id="btn-paginas">Páginas</button></nav>
+
+  <!-- Tooltip do hover, painel de detalhe e lista de páginas (js/painel.js, js/interacao.js) -->
+  <div id="dica" hidden></div>
+  <aside id="painel" hidden aria-label="Detalhe da nota"></aside>
+  <section id="lista" hidden aria-label="Páginas"></section>
 
   <!-- Aparece só quando o navegador não tem WebGL -->
   <p id="erro" hidden>
@@ -55,11 +65,14 @@
   <!-- Código do projeto -->
   <script src="js/config.js"></script>
   <script src="js/layout.js"></script>
+  <script src="js/busca.js"></script>
   <script src="js/fundo.js"></script>
   <script src="js/buracoNegro.js"></script>
   <script src="js/estrelas.js"></script>
   <script src="js/rotulos.js"></script>
   <script src="js/sincronia.js"></script>
+  <script src="js/painel.js"></script>
+  <script src="js/interacao.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

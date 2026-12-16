@@ -2,12 +2,13 @@
   Second Brain 3D: montagem da cena e loop de animação.
 
   O que faz: cria o renderer, a câmera, os controles orbitais e o bloom; chama
-  SB.criarFundo, SB.criarBuracoNegro e SB.criarEstrelas, liga os rótulos das áreas e a sincronia
-  com o vault (SB.iniciarSincronia), e atualiza tudo a cada quadro.
+  SB.criarFundo, SB.criarBuracoNegro e SB.criarEstrelas, liga os rótulos das áreas, a interação
+  (SB.criarInteracao: hover, clique, painel) e a sincronia com o vault (SB.iniciarSincronia),
+  e atualiza tudo a cada quadro.
 
   Como usar: último script do index.html. Para depurar no console do navegador,
   tudo o que este arquivo cria fica em window.SB.app (cena, camera, renderer, controles, bloom,
-  estrelas, rotulos, sincronia). Para ver mudanças do vault ao vivo: python gerar.py --observar.
+  estrelas, rotulos, interacao, sincronia). Para ver mudanças do vault ao vivo: python gerar.py --observar.
 
   Perguntas rápidas:
   - Por que a câmera para de girar quando arrasto? O evento 'start' dos controles desliga a
@@ -80,11 +81,12 @@
   var timerRetomada = null;
   controles.addEventListener('start', function () {
     controles.autoRotate = false;
+    interacao.cancelarVoo(); // o usuário pegou a câmera: o voo automático para
     clearTimeout(timerRetomada);
   });
   controles.addEventListener('end', function () {
     clearTimeout(timerRetomada);
-    timerRetomada = setTimeout(function () { controles.autoRotate = true; }, cfg.retomadaMs);
+    timerRetomada = setTimeout(function () { if (!interacao.temSelecao()) controles.autoRotate = true; }, cfg.retomadaMs);
   });
 
   // ---- Pós-processamento (bloom) -----------------------------------------
@@ -99,6 +101,7 @@
   // ---- Partes da cena -----------------------------------------------------
   var estrelas = SB.criarEstrelas(cena);
   var rotulos = SB.criarRotulos(document.getElementById('rotulos'), camera);
+  var interacao = SB.criarInteracao({ canvas: renderer.domElement, camera: camera, controles: controles, estrelas: estrelas });
   var partes = [
     SB.criarFundo(cena),
     SB.criarBuracoNegro(cena, camera),
@@ -109,6 +112,7 @@
   function aplicarDados(dados) {
     estrelas.aplicarDados(dados);
     rotulos.definirAreas(SB.calcularLayout(dados).areas);
+    interacao.aoDados(dados);
   }
 
   // ---- Tamanho da tela ----------------------------------------------------
@@ -150,6 +154,7 @@
     var dt = Math.min(relogio.getDelta(), cfg.dtMax);
     t += dt;
     for (var i = 0; i < partes.length; i++) partes[i].atualizar(t, dt);
+    interacao.atualizar(dt);
     controles.update();
     rotulos.atualizar(); // depois de mover a câmera, para o texto não ficar um quadro atrasado
     composer.render(dt);
@@ -162,6 +167,6 @@
 
   SB.app = {
     cena: cena, camera: camera, renderer: renderer, controles: controles, composer: composer, bloom: bloom,
-    estrelas: estrelas, rotulos: rotulos, sincronia: sincronia
+    estrelas: estrelas, rotulos: rotulos, interacao: interacao, sincronia: sincronia
   };
 })();
