@@ -64,7 +64,14 @@ SB.config = {
   },
 
   // Fase 3: com que frequência a página relê data.js e quando avisa que o observador parou
-  sincronia: { intervaloMs: 3000, atrasoAvisoMs: 15000 }
+  sincronia: { intervaloMs: 3000, atrasoAvisoMs: 15000 },
+
+  // Fase 4: interação. Raios de captura em px (mouse e toque), distância final do voo (unidades da cena),
+  // duração do voo (ms) e limites de um toque (px andados e ms) para não confundir com arrastar a câmera.
+  interacao: {
+    raioMouse: 18, raioToque: 28, distanciaVoo: 45, vooMs: 1200,
+    toqueMaxPx: 6, toqueMaxMs: 400, multVizinha: 1.4, multSelecionada: 2.2, opacidadeDestaque: 0.85
+  }
 };
 
 // Ruído de valor 3D com fbm (soma de oitavas). Usado nos shaders do disco, da lente e da nebulosa.
