@@ -273,6 +273,19 @@ class TestObservar(unittest.TestCase):
             parar.set()
             t.join(2)
 
+    def test_observar_bate_o_coracao_mesmo_sem_mudanca(self):
+        """vivo.js muda a cada ciclo: é o que a página usa para saber que o observador está ligado."""
+        parar, t = self._observar_em_thread()
+        try:
+            vivo = self.saida / "vivo.js"
+            self.assertTrue(self._esperar(lambda: vivo.exists()))
+            primeiro = vivo.read_text(encoding="utf-8")
+            self.assertRegex(primeiro, r"^window\.SB_VIVO = \d+;\n$")
+            self.assertTrue(self._esperar(lambda: vivo.read_text(encoding="utf-8") != primeiro))
+        finally:
+            parar.set()
+            t.join(2)
+
     def test_observar_sobrevive_vault_sumindo(self):
         parar, t = self._observar_em_thread()
         try:

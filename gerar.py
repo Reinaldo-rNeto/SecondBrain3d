@@ -394,6 +394,11 @@ def observar(vault: Path, saida: Path, intervalo: float = 2.0, parar=None) -> No
                 ultima = atual
                 print(f"{datetime.now():%H:%M:%S} regerado: {len(dados['notas'])} notas, "
                       f"{len(dados['links'])} ligações", flush=True)
+            # Batimento: a página lê vivo.js para saber que o observador está ligado,
+            # já que data.js só muda quando o vault muda.
+            if Path(saida).is_dir():
+                _gravar_atomico(Path(saida) / "vivo.js",
+                                f"window.SB_VIVO = {time.time_ns() // 1_000_000};\n")
         except Exception as erro:  # noqa: BLE001 - o observador não pode morrer
             print(f"observador: {erro}", file=sys.stderr, flush=True)
         time.sleep(intervalo)

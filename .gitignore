@@ -8,6 +8,8 @@ chave*.txt
 # Dados gerados do vault (metadados pessoais: titulos, tags, sessoes)
 data.json
 data.js
+vivo.js
+*.tmp
 
 # Lixo de build e ambiente
 node_modules/
