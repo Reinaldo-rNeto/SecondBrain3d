@@ -15,6 +15,8 @@ import os
 import shutil
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from datetime import date, datetime
 from pathlib import Path
@@ -194,6 +196,97 @@ class TestGerar(unittest.TestCase):
             prefixo = "window.VAULT_DATA = "
             self.assertTrue(js.startswith(prefixo))
             self.assertEqual(json.loads(js[len(prefixo):].rstrip().rstrip(";")), self.dados)
+
+
+class TestObservar(unittest.TestCase):
+    """Modo --observar: assinatura do vault, escrita atômica e regeração ao vivo."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.vault = self.tmp / "vault"
+        shutil.copytree(EXEMPLO, self.vault)
+        self.saida = self.tmp / "saida"
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_assinatura_muda_ao_criar_editar_remover(self):
+        a0 = gerar.assinatura(self.vault)
+        self.assertEqual(a0, gerar.assinatura(self.vault))
+        nota = self.vault / "inbox-teste.md"
+        nota.write_text("um", encoding="utf-8")
+        a1 = gerar.assinatura(self.vault)
+        self.assertNotEqual(a0, a1)
+        nota.write_text("um dois", encoding="utf-8")
+        a2 = gerar.assinatura(self.vault)
+        self.assertNotEqual(a1, a2)
+        nota.unlink()
+        self.assertEqual(a0, gerar.assinatura(self.vault))
+
+    def test_assinatura_ignora_pasta_ignorada(self):
+        a0 = gerar.assinatura(self.vault)
+        (self.vault / ".obsidian").mkdir(exist_ok=True)
+        (self.vault / ".obsidian" / "x.md").write_text("x", encoding="utf-8")
+        self.assertEqual(a0, gerar.assinatura(self.vault))
+
+    def test_salvar_nao_deixa_temporario(self):
+        gerar.salvar({"notas": [], "links": []}, self.saida)
+        nomes = sorted(p.name for p in self.saida.iterdir())
+        self.assertEqual(nomes, ["data.js", "data.json"])
+        js = (self.saida / "data.js").read_text(encoding="utf-8")
+        self.assertTrue(js.startswith("window.VAULT_DATA = "))
+
+    def _observar_em_thread(self):
+        parar = threading.Event()
+        t = threading.Thread(
+            target=gerar.observar, args=(self.vault, self.saida, 0.05, parar.is_set), daemon=True)
+        t.start()
+        return parar, t
+
+    def _esperar(self, condicao, limite=3.0):
+        fim = time.time() + limite
+        while time.time() < fim:
+            if condicao():
+                return True
+            time.sleep(0.03)
+        return False
+
+    def _js(self) -> str:
+        try:
+            return (self.saida / "data.js").read_text(encoding="utf-8")
+        except OSError:
+            return ""
+
+    def test_observar_regrava_so_quando_muda(self):
+        parar, t = self._observar_em_thread()
+        try:
+            self.assertTrue(self._esperar(lambda: self._js() != ""))
+            antes = (self.saida / "data.js").stat().st_mtime_ns
+            time.sleep(0.4)
+            self.assertEqual(antes, (self.saida / "data.js").stat().st_mtime_ns)
+            nota = self.vault / "Nota Observada Zeta.md"
+            nota.write_text("# oi", encoding="utf-8")
+            self.assertTrue(self._esperar(lambda: "Nota Observada Zeta" in self._js()))
+            nota.unlink()
+            self.assertTrue(self._esperar(lambda: "Nota Observada Zeta" not in self._js()))
+        finally:
+            parar.set()
+            t.join(2)
+
+    def test_observar_sobrevive_vault_sumindo(self):
+        parar, t = self._observar_em_thread()
+        try:
+            self.assertTrue(self._esperar(lambda: self._js() != ""))
+            movido = self.tmp / "vault_movido"
+            self.vault.rename(movido)
+            time.sleep(0.25)
+            self.assertTrue(t.is_alive())
+            movido.rename(self.vault)
+            (self.vault / "Volta Teste.md").write_text("x", encoding="utf-8")
+            self.assertTrue(self._esperar(lambda: "Volta Teste" in self._js()))
+        finally:
+            parar.set()
+            t.join(2)
 
 
 if __name__ == "__main__":

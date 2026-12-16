@@ -10,6 +10,7 @@ O que faz:
 Como usar (na pasta do projeto):
     python gerar.py
     python gerar.py --vault "C:\\Users\\kingo\\Documents\\Reynas" --saida .
+    python gerar.py --observar                   (fica rodando; data.js acompanha o vault)
     python -m unittest discover -s tests -v      (testes, sobre exemplo/)
 
 Depois abra o index.html no navegador.
@@ -33,6 +34,7 @@ import json
 import os
 import re
 import sys
+import time
 from collections import Counter
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -345,8 +347,56 @@ def salvar(dados: dict, saida: Path) -> None:
     saida = Path(saida)
     saida.mkdir(parents=True, exist_ok=True)
     texto = json.dumps(dados, ensure_ascii=False, indent=1)
-    (saida / "data.json").write_text(texto, encoding="utf-8")
-    (saida / "data.js").write_text(f"window.VAULT_DATA = {texto};\n", encoding="utf-8")
+    _gravar_atomico(saida / "data.json", texto)
+    _gravar_atomico(saida / "data.js", f"window.VAULT_DATA = {texto};\n")
+
+
+def _gravar_atomico(destino: Path, texto: str) -> None:
+    """Grava num .tmp ao lado e troca com os.replace: quem lê (a página) nunca
+    pega o arquivo pela metade. No Windows o replace falha se o navegador estiver
+    lendo naquele instante, então tenta de novo algumas vezes."""
+    tmp = destino.with_name(destino.name + ".tmp")
+    tmp.write_text(texto, encoding="utf-8")
+    for tentativa in range(5):
+        try:
+            os.replace(tmp, destino)
+            return
+        except PermissionError:
+            if tentativa == 4:
+                raise
+            time.sleep(0.05)
+
+
+def assinatura(vault: Path) -> tuple:
+    """Retrato barato do vault: (caminho, mtime_ns, tamanho) de cada .md listado.
+    Se criar, editar, renomear ou remover nota, o retrato muda."""
+    itens = []
+    for arq in _listar_md(Path(vault)):
+        try:
+            st = arq.stat()
+        except OSError:
+            continue  # sumiu entre a listagem e o stat
+        itens.append((arq.relative_to(vault).as_posix(), st.st_mtime_ns, st.st_size))
+    return tuple(sorted(itens))
+
+
+def observar(vault: Path, saida: Path, intervalo: float = 2.0, parar=None) -> None:
+    """Gera uma vez e depois regrava data.js só quando a assinatura do vault muda.
+    Nunca derruba o processo por erro de um ciclo (vault sumindo, arquivo travado).
+    parar: função sem argumentos; quando devolve True o laço termina."""
+    ultima = None
+    while not (parar and parar()):
+        try:
+            atual = assinatura(vault)
+            if atual != ultima and Path(vault).is_dir():
+                dados = gerar(Path(vault))
+                salvar(dados, saida)
+                ultima = atual
+                print(f"{datetime.now():%H:%M:%S} regerado: {len(dados['notas'])} notas, "
+                      f"{len(dados['links'])} ligações", flush=True)
+        except Exception as erro:  # noqa: BLE001 - o observador não pode morrer
+            print(f"observador: {erro}", file=sys.stderr, flush=True)
+        time.sleep(intervalo)
 
 
 # --- Linha de comando ----------------------------------------------------------
@@ -358,11 +408,23 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--vault", type=Path, default=VAULT_PADRAO, help="pasta do vault")
     parser.add_argument("--saida", type=Path, default=Path(__file__).resolve().parent,
                         help="onde gravar data.json e data.js")
+    parser.add_argument("--observar", action="store_true",
+                        help="fica rodando e regrava data.js quando o vault muda (Ctrl+C sai)")
+    parser.add_argument("--intervalo", type=float, default=2.0,
+                        help="segundos entre conferências no modo --observar (padrão 2)")
     args = parser.parse_args(argv)
 
     if not args.vault.is_dir():
         print(f"Vault não encontrado: {args.vault}", file=sys.stderr)
         return 1
+
+    if args.observar:
+        print(f"Observando {args.vault} a cada {args.intervalo}s. Ctrl+C para sair.")
+        try:
+            observar(args.vault, args.saida, args.intervalo)
+        except KeyboardInterrupt:
+            print("Observador encerrado.")
+        return 0
 
     dados = gerar(args.vault)
     salvar(dados, args.saida)
