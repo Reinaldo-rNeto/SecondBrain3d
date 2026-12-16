@@ -117,6 +117,8 @@ vendor/three/       three.min.js, OrbitControls, EffectComposer, UnrealBloomPass
 - O repositório público terá um `exemplo/` com um vault fictício para quem quiser testar.
 - Capturas no README com nomes de terceiros censurados.
 - Auditoria de segurança (skill security-audit) ao fim da fase 1 e antes de qualquer publicação.
+- Fase 1 auditada (2026-12-15): sem achados. O `data.js` é JSON puro carregado por `<script src>` (não inline), então `</script>` em título não quebra nada.
+- Regras para as fases 2 a 5, vindas da auditoria: título, tag e texto de sessão entram na página só por `textContent` (nunca `innerHTML`); o botão do Obsidian só aceita URL que comece com `obsidian://open?`.
 
 ## 7. Fases
 
