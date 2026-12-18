@@ -5,7 +5,9 @@ O que faz:
     Percorre as notas .md do vault e grava data.json e data.js com SÓ metadados:
     título, área (primeira pasta), tags, status, data de alteração, se é hub,
     ligações entre notas, projetos ativos, sessões do memory.md e o histórico
-    de notas alteradas nos últimos 30 dias. O texto das notas nunca é gravado.
+    de notas alteradas nos últimos 30 dias. Do texto, só grava um "resumo" curto
+    (até 140 caracteres: o campo description ou a primeira linha do corpo), usado
+    na lista da categoria; o resto do texto nunca é gravado.
 
 Como usar (na pasta do projeto):
     python gerar.py
@@ -194,6 +196,35 @@ def _limpar_links(texto: str) -> str:
     return RE_LINK_TEXTO.sub(lambda m: (m.group(2) or m.group(1)).strip(), texto)
 
 
+def _resumo(texto: str, fm: dict, limite: int = 140) -> str:
+    """
+    Breve descrição da nota para a lista da categoria: o campo "description" do
+    frontmatter, ou a primeira linha de texto do corpo (sem título, lista, citação,
+    tabela, imagem ou código). Links [[x|y]] viram texto; corta em `limite` caracteres.
+    """
+    desc = fm.get("description")
+    if isinstance(desc, str) and desc.strip():
+        bruto = desc
+    else:
+        linhas = texto.splitlines()
+        inicio = 0
+        if linhas and linhas[0].strip() == "---":  # pula o frontmatter
+            for i, linha in enumerate(linhas[1:], start=1):
+                if linha.strip() == "---":
+                    inicio = i + 1
+                    break
+        bruto = ""
+        corpo = _sem_codigo("\n".join(linhas[inicio:]))
+        for linha in corpo.splitlines():
+            s = linha.strip()
+            if not s or s[0] in "#>|!-*+=<" or s.startswith(("---", "```", "[!", "![[")):
+                continue
+            bruto = s
+            break
+    limpo = re.sub(r"\s+", " ", re.sub(r"[*_~]+", "", _limpar_links(bruto))).strip()
+    return limpo if len(limpo) <= limite else limpo[: limite - 1].rstrip() + "…"
+
+
 def _secao(texto: str, titulo_prefixo: str) -> list[str]:
     """Linhas de uma seção '## <titulo_prefixo>...' até o próximo '## '."""
     dentro, linhas = False, []
@@ -274,6 +305,7 @@ def gerar(vault: Path, hoje: date | None = None) -> dict:
             "tags": tags,
             "hub": "hub" in (t.lower() for t in tags),
             "status": fm.get("status") or None,
+            "resumo": _resumo(texto, fm),
             "alterada": alterada.isoformat(),
             "grau": 0,
             "obsidian": f"obsidian://open?vault={quote(nome_vault, safe='')}"
