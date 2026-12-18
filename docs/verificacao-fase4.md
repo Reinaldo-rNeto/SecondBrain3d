@@ -16,12 +16,15 @@ Página aberta por servidor local (`python -m http.server 8765 --bind 127.0.0.1`
 - [x] Painel como bottom sheet e lista em tela cheia em largura estreita; campo de busca com 16 px (sem zoom ao focar).
 - [x] `gerar.py` e formato do `data.js` sem mudança.
 
+## Conferido em 2026-12-18 (eventos de ponteiro simulados no console)
+- [x] Hover: título aparece em `#dica` e o cursor vira `pointer`; fora da estrela volta a `auto`.
+- [x] Emulação 390x844: arrastar sobre a estrela não seleciona; toque curto seleciona e abre o painel como bottom sheet.
+- [x] "Abrir no Obsidian": o `href` do painel é igual ao campo `obsidian` da nota (`obsidian://open?vault=Reynas&file=CLAUDE`).
+- [x] Dados novos (`aoDados`): editar o título atualiza o painel; remover a nota fecha o painel e limpa a seleção.
+
 ## Ainda não conferido (fazer à mão)
-- [ ] Hover com título e cursor de mão.
-- [ ] Arrastar a câmera sobre uma estrela não seleciona; pinça não seleciona.
-- [ ] "Abrir no Obsidian" abre a nota certa.
-- [ ] Apagar ou renomear a nota com o painel aberto fecha o painel em ~5 s; editar atualiza.
-- [ ] Emulação 390x844.
+- [ ] Pinça no celular real não seleciona.
+- [ ] Apagar ou renomear uma nota de verdade com `gerar.py --observar` rodando (só testado via `aoDados`).
 - [ ] Capturas reais em `docs/img/` (`fase4-painel-desktop.png`, `fase4-lista-desktop.png`, `fase4-painel-celular.png`).
 
 ## Observação
