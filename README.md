@@ -36,6 +36,16 @@ Passe o mouse sobre uma estrela para ver o título. Clique (ou toque) para a câ
 
 ## Telas
 
+Fase 5 (Home de abertura com cartões, gráfico dos últimos 30 dias e notas por área; "Explorar" ou Esc fecha e mostra a galáxia).
+
+| Home no desktop | Galáxia no desktop |
+|---|---|
+| ![Home no desktop](docs/img/fase5-home-desktop.png) | ![Galáxia no desktop](docs/img/fase5-galaxia-desktop.png) |
+
+| Home no celular | Galáxia no celular |
+|---|---|
+| ![Home no celular](docs/img/fase5-home-celular.png) | ![Galáxia no celular](docs/img/fase5-galaxia-celular.png) |
+
 Fase 3 (cada nota é uma estrela, agrupada por área, com ligações entre notas e rótulos por área; os rótulos são HTML e não aparecem nas capturas do canvas).
 
 | Desktop | Celular |
