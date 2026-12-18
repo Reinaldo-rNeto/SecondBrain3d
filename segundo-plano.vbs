@@ -3,7 +3,7 @@
 '      em shell:startup (Win+R, digite shell:startup).
 ' Rede local (celular): troque LAN por "--lan" na linha abaixo.
 ' Parar: segundo-plano-parar.bat
-Const LAN = ""   ' "" = so neste PC | "--lan" = tambem na rede local
+Const LAN = "--lan"   ' "" = so neste PC | "--lan" = tambem na rede local
 
 Set sh = CreateObject("WScript.Shell")
 Set fso = CreateObject("Scripting.FileSystemObject")
