@@ -45,7 +45,7 @@ SB.config = {
 
   // Fundo
   estrelas: { quantidade: 4000, raioMin: 400, raioMax: 900 },
-  nebulosa: { raio: 1500, intensidade: 0.12 },
+  nebulosa: { raio: 1500, intensidade: 0.36 },
   cometas: { quantidade: 3, raioMin: 110, raioMax: 300, pontosCauda: 64 },
 
   // Fase 3: onde ficam os aglomerados de notas. Raio do aglomerado = raioBase + raioPorRaiz * sqrt(notas).
@@ -53,8 +53,32 @@ SB.config = {
   // áreas fora da lista vão para uma órbita externa, com ângulo vindo do próprio id.
   layout: {
     raioAnel: 120, inclinacao: 0.35, raioBase: 6, raioPorRaiz: 4, orbitaExtra: 1.45,
+    // Altura (eixo y) de cada aglomerado: sorteada pelo id da área, de -alturaMax a +alturaMax.
+    // 0 devolve o anel plano da fase 3.
+    alturaMax: 10,
+    // 'neon' usa coresNeon (uma cor viva por área, como no vídeo de referência da galáxia);
+    // 'cinza' volta a usar as cores do data.js (paleta antiga, quase monocromática).
+    paleta: 'cinza',
+    coresNeon: {
+      projetos: '#FF9F43', dados: '#3DDCF5', sistemas: '#8C7BFF', pesquisa: '#5CFF8F',
+      seguranca: '#FF3D6E', pessoal: '#FFD23F', diario: '#C77DFF', inbox: '#4DA8FF',
+      arquivo: '#9AA5B8', Clippings: '#FF7AD9', outros: '#8791A5'
+    },
     ordemAreas: ['projetos', 'dados', 'sistemas', 'pesquisa', 'seguranca', 'pessoal',
                  'diario', 'inbox', 'arquivo', 'Clippings', 'outros']
+  },
+
+  // Forma da galáxia (js/galaxia.js), inspirada no vídeo de referência:
+  // raios saindo do núcleo até cada aglomerado e anéis de pontos em órbita.
+  galaxia: {
+    raiosPorArea: 6,          // raios até cada aglomerado, somados a 1 a cada 6 notas
+    raiosExtras: 30,         // raios soltos em todas as direções, bem fracos
+    alcanceExtras: 420,       // até onde vão os raios soltos (unidades da cena)
+    brilhoRaio: 0.4,          // intensidade da ponta que sai do núcleo (0 a 1)
+    opacidadeRaio: 0.15,
+    // Anéis de pontos: raio (múltiplo de layout.raioAnel), inclinação e giro do plano (rad),
+    // quantidade de pontos, velocidade de giro (rad/s), cor e tamanho do ponto (px)
+    aneis: []   // anéis de pontos removidos (visual mais limpo); recoloque itens aqui para voltar
   },
 
   // Fase 3: aparência das estrelas (tamanho em px base, cresce com o grau) e das ligações

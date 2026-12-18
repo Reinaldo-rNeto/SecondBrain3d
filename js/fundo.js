@@ -3,7 +3,7 @@
 
   O que faz: SB.criarFundo(cena) coloca na cena
     - estrelas distantes numa casca esférica, com brilho piscando de leve;
-    - uma nebulosa de fumaça cinza bem apagada (esfera grande vista por dentro);
+    - uma nebulosa colorida (auras azul, violeta, magenta e verde-água) com auroras, bem suave (esfera grande vista por dentro);
     - cometas em arcos longos e finos, quase concêntricos ao buraco negro.
   Devolve { atualizar(t, dt) }, chamado a cada quadro pelo app.js.
 
@@ -104,7 +104,8 @@ SB.criarFundo = function (cena) {
       '}'
     ].join('\n'),
     fragmentShader: [
-      SB.glslRuido,
+      // celular: 3 oitavas de ruído em vez de 5 (nebulosa mais leve para a GPU)
+      (window.innerWidth < cfg.larguraCelular ? SB.glslRuido.replace('i < 5', 'i < 3') : SB.glslRuido),
       'uniform float uTempo;',
       'uniform float uIntensidade;',
       'varying vec3 vDir;',
@@ -113,8 +114,23 @@ SB.criarFundo = function (cena) {
       '  vec3 p = vDir * 2.2 + vec3(uTempo * 0.004, 0.0, uTempo * 0.003);',
       '  float n = sbFbm(p);',
       '  float m = sbFbm(p * 2.5 + n);',
-      '  float fumaca = pow(clamp(n * 0.7 + m * 0.5, 0.0, 1.0), 3.0);',
-      '  vec3 cor = vec3(0.55, 0.57, 0.62) * fumaca * uIntensidade;',
+      '  float fumaca = pow(clamp(n * 0.7 + m * 0.5, 0.0, 1.0), 2.4);',
+      '  // auras: a cor muda de azul para violeta, magenta e verde-água conforme o ruído',
+      '  float k = sbFbm(vDir * 1.3 + vec3(3.1, uTempo * 0.002, 7.7));',
+      '  vec3 azul = vec3(0.10, 0.28, 0.75);',
+      '  vec3 violeta = vec3(0.45, 0.18, 0.80);',
+      '  vec3 magenta = vec3(0.80, 0.16, 0.50);',
+      '  vec3 agua = vec3(0.10, 0.70, 0.62);',
+      '  vec3 aura = mix(azul, violeta, smoothstep(0.30, 0.50, k));',
+      '  aura = mix(aura, magenta, smoothstep(0.50, 0.65, k));',
+      '  aura = mix(aura, agua, smoothstep(0.62, 0.80, sbFbm(vDir * 1.1 + vec3(9.0, 2.0, uTempo * 0.002))));',
+      '  // aurora: cortinas verticais ondulando, concentradas em duas faixas de altura',
+      '  float onda = sbFbm(vec3(vDir.x * 3.0 + uTempo * 0.02, vDir.z * 3.0, uTempo * 0.01));',
+      '  float faixa = exp(-pow((vDir.y - 0.28 - 0.18 * (onda - 0.5)) * 5.0, 2.0));',
+      '  float faixa2 = exp(-pow((vDir.y + 0.35 + 0.15 * (onda - 0.5)) * 6.0, 2.0));',
+      '  float cortina = pow(sbFbm(vec3(vDir.x * 9.0 + uTempo * 0.03, vDir.y * 1.5, vDir.z * 9.0)), 2.0);',
+      '  vec3 corAurora = mix(vec3(0.15, 0.95, 0.55), vec3(0.55, 0.30, 0.95), smoothstep(0.35, 0.65, onda));',
+      '  vec3 cor = aura * fumaca * uIntensidade * 1.6 + corAurora * (faixa + 0.6 * faixa2) * cortina * uIntensidade * 3.6;',
       '  gl_FragColor = vec4(cor, 1.0);',
       '}'
     ].join('\n'),
