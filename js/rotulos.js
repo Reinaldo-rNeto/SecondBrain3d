@@ -49,8 +49,9 @@ SB.criarRotulos = function (contenedor, camera) {
       if (!it) { it = criarItem(); itens.set(a.id, it); }
       it.area = a;
       it.nome.textContent = a.nome;
-      it.contagem.textContent = String(a.n);
+      it.contagem.textContent = a.n + (a.n === 1 ? ' nota' : ' notas');
       it.el.style.color = a.cor;
+      it.el.style.borderColor = a.cor; // a etiqueta neon usa a cor da área na borda e no texto
     });
     // áreas que sumiram: remove o elemento
     itens.forEach(function (it, id) {

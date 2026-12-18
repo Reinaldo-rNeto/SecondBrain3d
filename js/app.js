@@ -102,16 +102,20 @@
   var estrelas = SB.criarEstrelas(cena);
   var rotulos = SB.criarRotulos(document.getElementById('rotulos'), camera);
   var interacao = SB.criarInteracao({ canvas: renderer.domElement, camera: camera, controles: controles, estrelas: estrelas });
+  var galaxia = SB.criarGalaxia(cena);
   var partes = [
     SB.criarFundo(cena),
     SB.criarBuracoNegro(cena, camera),
+    galaxia,
     estrelas
   ];
 
-  // Aplica um data.js: estrelas e rótulos acompanham o vault
+  // Aplica um data.js: estrelas, raios e rótulos acompanham o vault
   function aplicarDados(dados) {
     estrelas.aplicarDados(dados);
-    rotulos.definirAreas(SB.calcularLayout(dados).areas);
+    var areas = SB.calcularLayout(dados).areas;
+    galaxia.definirAreas(areas);
+    rotulos.definirAreas(areas);
     interacao.aoDados(dados);
   }
 
@@ -167,6 +171,6 @@
 
   SB.app = {
     cena: cena, camera: camera, renderer: renderer, controles: controles, composer: composer, bloom: bloom,
-    estrelas: estrelas, rotulos: rotulos, interacao: interacao, sincronia: sincronia
+    estrelas: estrelas, galaxia: galaxia, rotulos: rotulos, interacao: interacao, sincronia: sincronia
   };
 })();

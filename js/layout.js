@@ -43,10 +43,12 @@ SB.calcularLayout = function (dados) {
 
   // Junta áreas declaradas e áreas que só aparecem nas notas; conta notas por área
   const info = {};
-  areasDados.forEach((a) => { info[a.id] = { id: a.id, nome: a.nome || a.id, cor: a.cor || '#ffffff', n: 0 }; });
+  // Cor da área: paleta neon da config (se a área estiver nela) ou a cor que veio do data.js
+  const corDe = (id, corDados) => (cfg.paleta === 'neon' && cfg.coresNeon && cfg.coresNeon[id]) || corDados;
+  areasDados.forEach((a) => { info[a.id] = { id: a.id, nome: a.nome || a.id, cor: corDe(a.id, a.cor || '#ffffff'), n: 0 }; });
   notas.forEach((nt) => {
     const id = nt.area;
-    if (!info[id]) info[id] = { id: id, nome: id, cor: '#ffffff', n: 0 };
+    if (!info[id]) info[id] = { id: id, nome: id, cor: corDe(id, '#ffffff'), n: 0 };
     info[id].n++;
   });
 
@@ -66,6 +68,8 @@ SB.calcularLayout = function (dados) {
   const registrar = (id, ang, R) => {
     const a = info[id];
     a.centro = noAnel(ang, R);
+    // Altura própria do aglomerado (só depende do id, então não muda quando entram outras áreas)
+    a.centro[1] += (2 * SB._unidade(id, 'alt') - 1) * (cfg.alturaMax || 0);
     a.raio = cfg.raioBase + cfg.raioPorRaiz * Math.sqrt(a.n);
     areas.push(a);
     porId[id] = a;
