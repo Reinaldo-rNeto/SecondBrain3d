@@ -54,14 +54,14 @@ body {
   padding: 0.25em 0.55em;
   border: 1px solid currentColor;
   border-radius: 3px;
-  background: rgba(2, 3, 10, 0.4);
+  background: rgba(2, 3, 10, 0.72); /* mais opaco: o brilho das estrelas atrás não atrapalha a leitura */
   box-shadow: 0 0 6px -3px currentColor;
   white-space: nowrap;
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
   font-size: 0.7rem;
   line-height: 1.2;
   letter-spacing: 0.08em;
-  opacity: 0.78;
+  opacity: 0.9;
   /* clicável: abre a lista da categoria (o contêiner #rotulos continua sem capturar o resto da tela) */
   pointer-events: auto;
   cursor: pointer;

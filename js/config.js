@@ -45,7 +45,7 @@ SB.config = {
 
   // Fundo
   estrelas: { quantidade: 4000, raioMin: 400, raioMax: 900 },
-  nebulosa: { raio: 1500, intensidade: 0.36 },
+  nebulosa: { raio: 1500, intensidade: 0.2 },
   cometas: { quantidade: 3, raioMin: 110, raioMax: 300, pontosCauda: 64 },
 
   // Fase 3: onde ficam os aglomerados de notas. Raio do aglomerado = raioBase + raioPorRaiz * sqrt(notas).
