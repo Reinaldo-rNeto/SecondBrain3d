@@ -84,6 +84,14 @@ class TestGerar(unittest.TestCase):
         ]:
             self.assertNotIn(proibido, texto)
 
+    def test_resumo_usa_description_ou_primeira_linha_do_corpo(self):
+        self.assertEqual(gerar._resumo("x", {"description": "Descrição **curta**"}), "Descrição curta")
+        corpo = "---\ntitle: A\n---\n# Título\n\n> citação\nPrimeira [[Nota|linha]] útil.\nOutra."
+        self.assertEqual(gerar._resumo(corpo, {}), "Primeira linha útil.")
+        longo = gerar._resumo("a" * 300, {})
+        self.assertEqual(len(longo), 140)
+        self.assertTrue(longo.endswith("…"))
+
     # --- metadados de cada nota --------------------------------------------
 
     def test_titulo_vem_do_frontmatter_ou_do_nome(self):
