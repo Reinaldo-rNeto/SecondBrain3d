@@ -100,7 +100,10 @@
 
   // ---- Partes da cena -----------------------------------------------------
   var estrelas = SB.criarEstrelas(cena);
-  var rotulos = SB.criarRotulos(document.getElementById('rotulos'), camera);
+  // Clique no rótulo de uma área abre a lista da categoria (interacao é criada logo abaixo)
+  var rotulos = SB.criarRotulos(document.getElementById('rotulos'), camera, function (idArea) {
+    interacao.abrirCategoria(idArea);
+  });
   var interacao = SB.criarInteracao({ canvas: renderer.domElement, camera: camera, controles: controles, estrelas: estrelas });
   var galaxia = SB.criarGalaxia(cena);
   var partes = [

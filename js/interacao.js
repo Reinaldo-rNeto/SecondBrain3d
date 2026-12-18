@@ -145,6 +145,8 @@ SB.criarInteracao = function (o) {
 
   return {
     atualizar: atualizar, aoDados: aoDados, cancelarVoo: cancelarVoo,
-    temSelecao: function () { return selId !== null; }, selecionar: selecionar, fechar: fechar
+    temSelecao: function () { return selId !== null; }, selecionar: selecionar, fechar: fechar,
+    // Clique no rótulo de uma área: lista as notas dela (por cima do painel de detalhe, se aberto)
+    abrirCategoria: function (idArea) { ocultarDica(); painel.abrirLista(idArea); }
   };
 };

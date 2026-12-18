@@ -10,6 +10,8 @@
   Perguntas rápidas:
   - Por que só textContent? Título e tags vêm do vault; innerHTML abriria brecha de injeção.
   - E o botão do Obsidian? O href só é definido se começar com "obsidian://open?"; senão o botão some.
+  - Como abre a lista de uma categoria? abrirLista('id-da-area'), chamado ao clicar no rótulo da área
+    (rotulos.js); mostra só as notas dela, cada uma com a breve descrição (campo "resumo" do data.js).
   - Como fica no celular? O CSS transforma #painel em bottom sheet e #lista em tela cheia.
 */
 window.SB = window.SB || {};
@@ -94,10 +96,14 @@ SB.criarPainel = function (ops) {
   }
 
   // ---- Lista de páginas ---------------------------------------------------
-  var campo = null, ulLista = null;
+  var campo = null, ulLista = null, cabecalho = null;
+  var filtroArea = null; // id da categoria aberta pelo rótulo; null = todas as páginas
 
   function montarLista() {
     elLista.textContent = '';
+    // Cabeçalho da categoria (ponto colorido, nome, contagem e "Ver todas"); só aparece com filtroArea
+    cabecalho = el('div', 'lista-cab');
+    cabecalho.hidden = true;
     var topo = el('div', 'lista-topo');
     campo = el('input', 'lista-busca');
     campo.type = 'search';
@@ -111,16 +117,41 @@ SB.criarPainel = function (ops) {
     topo.appendChild(x);
     ulLista = el('ul', 'lista-itens');
     elLista.appendChild(topo);
+    elLista.appendChild(cabecalho);
     elLista.appendChild(ulLista);
+  }
+
+  // Monta o cabeçalho da categoria aberta (ou esconde se for a lista geral)
+  function montarCabecalho(todas) {
+    cabecalho.textContent = '';
+    cabecalho.hidden = filtroArea === null;
+    if (filtroArea === null) return;
+    var area = null;
+    (dados.areas || []).forEach(function (a) { if (a.id === filtroArea) area = a; });
+    var ponto = el('span', 'painel-ponto');
+    ponto.style.background = (area && area.cor) || '#6b7385';
+    cabecalho.appendChild(ponto);
+    cabecalho.appendChild(el('strong', 'lista-cab-nome', (area && area.nome) || filtroArea));
+    cabecalho.appendChild(el('span', 'lista-area', todas + (todas === 1 ? ' nota' : ' notas')));
+    var ver = el('button', 'lista-cab-todas', 'Ver todas');
+    ver.type = 'button';
+    ver.addEventListener('click', function () { filtroArea = null; preencherLista(); });
+    cabecalho.appendChild(ver);
   }
 
   function preencherLista() {
     ulLista.textContent = '';
-    SB.busca.filtrarNotas(dados.notas, campo.value, nomeArea).forEach(function (n) {
+    // Com categoria aberta, só as notas dela; a busca do campo filtra dentro dela
+    var base = filtroArea === null ? dados.notas : dados.notas.filter(function (n) { return n.area === filtroArea; });
+    montarCabecalho(base.length);
+    SB.busca.filtrarNotas(base, campo.value, nomeArea).forEach(function (n) {
       var li = document.createElement('li');
-      var b = el('button', null, n.titulo);
+      var b = el('button', null);
       b.type = 'button';
-      b.appendChild(el('span', 'lista-area', nomeArea[n.area] || n.area));
+      b.appendChild(el('span', 'lista-titulo', n.titulo));
+      // Na lista geral mostra a área; na da categoria seria repetição
+      if (filtroArea === null) b.appendChild(el('span', 'lista-area', nomeArea[n.area] || n.area));
+      if (n.resumo) b.appendChild(el('span', 'lista-resumo', n.resumo));
       b.addEventListener('click', function () { fecharLista(); ops.aoEscolher(n.id); });
       li.appendChild(b);
       ulLista.appendChild(li);
@@ -128,10 +159,15 @@ SB.criarPainel = function (ops) {
     if (!ulLista.firstChild) ulLista.appendChild(el('li', 'lista-vazia', 'Nenhuma página encontrada'));
   }
 
-  function abrirLista() {
+  // idArea opcional: abre só a categoria (clique no rótulo); sem ele, todas as páginas (botão Páginas)
+  function abrirLista(idArea) {
+    filtroArea = typeof idArea === 'string' ? idArea : null;
+    campo.value = '';
     elLista.hidden = false;
     preencherLista();
-    campo.focus();
+    elLista.scrollTop = 0;
+    // No celular não foca o campo: o teclado cobriria a lista que acabou de abrir
+    if (window.matchMedia('(pointer: fine)').matches) campo.focus();
   }
 
   function fecharLista() { elLista.hidden = true; }
@@ -145,7 +181,10 @@ SB.criarPainel = function (ops) {
   }
 
   montarLista();
-  btnPaginas.addEventListener('click', function () { if (elLista.hidden) abrirLista(); else fecharLista(); });
+  btnPaginas.addEventListener('click', function () {
+    // Aberta na lista geral: fecha; aberta numa categoria ou fechada: mostra todas as páginas
+    if (!elLista.hidden && filtroArea === null) fecharLista(); else abrirLista();
+  });
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     if (!elLista.hidden) fecharLista(); else ops.aoFechar();

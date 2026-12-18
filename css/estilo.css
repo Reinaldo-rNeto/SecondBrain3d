@@ -62,8 +62,15 @@ body {
   line-height: 1.2;
   letter-spacing: 0.08em;
   opacity: 0.78;
-  pointer-events: none;
+  /* clicável: abre a lista da categoria (o contêiner #rotulos continua sem capturar o resto da tela) */
+  pointer-events: auto;
+  cursor: pointer;
+  font-weight: inherit;
+  text-align: left;
 }
+
+.rotulo-area:hover,
+.rotulo-area:focus-visible { opacity: 1; background: rgba(2, 3, 10, 0.7); }
 
 .rotulo-nome {
   font-weight: 700;
@@ -216,6 +223,19 @@ body {
 .painel-ligadas button:hover,
 .lista-itens button:hover { background: rgba(200, 204, 214, 0.08); }
 .lista-area { color: #8a8f9c; font-size: 0.75rem; white-space: nowrap; }
+/* Item da lista: título e área na primeira linha, breve descrição embaixo */
+.lista-itens button { flex-wrap: wrap; }
+.lista-titulo { overflow-wrap: anywhere; }
+.lista-resumo { flex-basis: 100%; color: #8a8f9c; font-size: 0.75rem; line-height: 1.35; overflow-wrap: anywhere; }
+
+/* Cabeçalho da categoria aberta pelo rótulo */
+.lista-cab { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.5rem; font-size: 0.9rem; color: #fff; }
+.lista-cab[hidden] { display: none; }
+.lista-cab-nome { flex: 1; }
+.lista-cab-todas {
+  font: inherit; font-size: 0.75rem; color: #c8ccd6; cursor: pointer;
+  background: none; border: 1px solid rgba(200, 204, 214, 0.25); border-radius: 0.4rem; padding: 0.25rem 0.55rem;
+}
 .lista-vazia { padding: 0.8rem 0.4rem; color: #8a8f9c; font-size: 0.85rem; }
 .painel-obsidian { display: inline-block; margin-top: 0.4rem; background: rgba(72, 149, 239, 0.25); }
 

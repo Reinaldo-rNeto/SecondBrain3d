@@ -21,7 +21,8 @@
 
 window.SB = window.SB || {};
 
-SB.criarRotulos = function (contenedor, camera) {
+// aoClicar(idDaArea) é chamado ao clicar/tocar (ou Enter/Espaço) num rótulo: abre a lista da categoria
+SB.criarRotulos = function (contenedor, camera, aoClicar) {
   'use strict';
 
   var itens = new Map();        // id -> { el, nome, contagem, area }
@@ -29,7 +30,8 @@ SB.criarRotulos = function (contenedor, camera) {
 
   // Cria o elemento de uma área: nome e contagem em dois <span>, sempre via textContent
   function criarItem() {
-    var el = document.createElement('div');
+    var el = document.createElement('button'); // botão de verdade: foco e teclado de graça
+    el.type = 'button';
     el.className = 'rotulo-area';
     var nome = document.createElement('span');
     nome.className = 'rotulo-nome';
@@ -38,7 +40,11 @@ SB.criarRotulos = function (contenedor, camera) {
     el.appendChild(nome);
     el.appendChild(contagem);
     contenedor.appendChild(el);
-    return { el: el, nome: nome, contagem: contagem, area: null };
+    var item = { el: el, nome: nome, contagem: contagem, area: null };
+    el.addEventListener('click', function () {
+      if (aoClicar && item.area) aoClicar(item.area.id);
+    });
+    return item;
   }
 
   function definirAreas(areas) {
