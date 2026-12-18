@@ -147,6 +147,15 @@ SB.criarInteracao = function (o) {
     atualizar: atualizar, aoDados: aoDados, cancelarVoo: cancelarVoo,
     temSelecao: function () { return selId !== null; }, selecionar: selecionar, fechar: fechar,
     // Clique no rótulo de uma área: lista as notas dela (por cima do painel de detalhe, se aberto)
-    abrirCategoria: function (idArea) { ocultarDica(); painel.abrirLista(idArea); }
+    abrirCategoria: function (idArea) { ocultarDica(); painel.abrirLista(idArea); },
+    // Voa a câmera até o centro de uma área (usado pela Home); centro = [x,y,z], raio = tamanho do aglomerado
+    irParaArea: function (centro, raio) {
+      if (!centro) return;
+      if (selId !== null) { selId = null; estrelas.destacar(null); painel.fechar(); } // sem voltar ao ponto antigo
+      var alvo = new THREE.Vector3(centro[0], centro[1], centro[2]);
+      var dir = camera.position.clone().sub(controles.target).normalize();
+      controles.autoRotate = false;
+      iniciarVoo(alvo, alvo.clone().add(dir.multiplyScalar((raio || 20) * 2.4 + 20)));
+    }
   };
 };

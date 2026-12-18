@@ -14,7 +14,7 @@
   - Funciona em http://IP-do-PC? Não: service worker exige HTTPS ou localhost
     (veja README, seção "Celular").
 */
-const VERSAO = 'sb3d-v2'; // v2: lista da categoria ao clicar no rótulo
+const VERSAO = 'sb3d-v3'; // v3: Home (js/home.js); v2: lista da categoria ao clicar no rótulo
 const DADOS = ['data.js', 'vivo.js'];
 
 // Arquivos guardados na instalação, para o app abrir 100% offline depois
@@ -27,7 +27,7 @@ const BASE = [
   'vendor/three/UnrealBloomPass.js', 'vendor/three/OrbitControls.js',
   'js/config.js', 'js/layout.js', 'js/busca.js', 'js/fundo.js', 'js/buracoNegro.js',
   'js/estrelas.js', 'js/galaxia.js', 'js/rotulos.js', 'js/sincronia.js',
-  'js/painel.js', 'js/interacao.js', 'js/app.js', 'js/pwa.js'
+  'js/home.js', 'js/painel.js','js/interacao.js', 'js/app.js', 'js/pwa.js'
 ];
 
 self.addEventListener('install', (e) => {

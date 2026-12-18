@@ -106,6 +106,12 @@
   });
   var interacao = SB.criarInteracao({ canvas: renderer.domElement, camera: camera, controles: controles, estrelas: estrelas });
   var galaxia = SB.criarGalaxia(cena);
+  // Home (fase 5): cartões e gráficos; clique numa área voa até ela, numa nota abre o painel dela
+  var areasLayout = {};
+  var home = SB.criarHome({
+    aoArea: function (id) { if (areasLayout[id]) interacao.irParaArea(areasLayout[id].centro, areasLayout[id].raio); },
+    aoNota: function (id) { interacao.selecionar(id); }
+  });
   var partes = [
     SB.criarFundo(cena),
     SB.criarBuracoNegro(cena, camera),
@@ -119,7 +125,10 @@
     var areas = SB.calcularLayout(dados).areas;
     galaxia.definirAreas(areas);
     rotulos.definirAreas(areas);
+    areasLayout = {};
+    areas.forEach(function (a) { areasLayout[a.id] = a; });
     interacao.aoDados(dados);
+    home.definirDados(dados);
   }
 
   // ---- Tamanho da tela ----------------------------------------------------
@@ -174,6 +183,6 @@
 
   SB.app = {
     cena: cena, camera: camera, renderer: renderer, controles: controles, composer: composer, bloom: bloom,
-    estrelas: estrelas, galaxia: galaxia, rotulos: rotulos, interacao: interacao, sincronia: sincronia
+    estrelas: estrelas, galaxia: galaxia, rotulos: rotulos, interacao: interacao, sincronia: sincronia, home: home
   };
 })();
