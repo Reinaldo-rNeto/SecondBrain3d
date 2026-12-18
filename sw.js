@@ -14,7 +14,7 @@
   - Funciona em http://IP-do-PC? Não: service worker exige HTTPS ou localhost
     (veja README, seção "Celular").
 */
-const VERSAO = 'sb3d-v3'; // v3: Home (js/home.js); v2: lista da categoria ao clicar no rótulo
+const VERSAO = 'sb3d-v4'; // v4: câmera do celular mostra a galáxia inteira; v3: Home (js/home.js); v2: lista da categoria ao clicar no rótulo
 const DADOS = ['data.js', 'vivo.js'];
 
 // Arquivos guardados na instalação, para o app abrir 100% offline depois

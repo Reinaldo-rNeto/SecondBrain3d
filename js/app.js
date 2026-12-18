@@ -138,10 +138,11 @@
     var h = window.innerHeight;
     camera.aspect = w / h;
     // Tela em pé (celular): abre o campo de visão vertical para o disco caber na largura.
-    // 0.7 = a largura mostra 70% do que mostraria com o fov padrão, sem distorcer demais.
+    // 1.0 = a largura mostra o mesmo que o fov padrão mostraria; com as áreas espalhadas
+    // pela galáxia, 0.7 cortava as áreas das bordas no celular.
     var fov = cfg.camera.fov;
     if (camera.aspect < 1) {
-      var meio = Math.tan(THREE.MathUtils.degToRad(fov) / 2) * 0.7 / camera.aspect;
+      var meio = Math.tan(THREE.MathUtils.degToRad(fov) / 2) * 1.0 / camera.aspect;
       fov = Math.max(fov, THREE.MathUtils.radToDeg(2 * Math.atan(meio)));
     }
     camera.fov = fov;
