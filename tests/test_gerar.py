@@ -114,6 +114,7 @@ class TestGerar(unittest.TestCase):
         alfa = self.notas["projetos/Projeto Alfa"]
         self.assertEqual(alfa["status"], "começando")
         self.assertEqual(alfa["alterada"], "2026-12-01")
+        self.assertEqual(datetime.fromtimestamp(alfa["mtime"]).date().isoformat(), "2026-12-01")
         self.assertIsNone(self.notas["dados/Nota Dados"]["status"])
 
     def test_link_do_obsidian(self):

@@ -297,7 +297,8 @@ def gerar(vault: Path, hoje: date | None = None) -> dict:
         tags = [t.lstrip("#") for t in _como_lista(fm.get("tags"))]
         partes = rel.split("/")
         area = partes[0] if len(partes) > 1 else "outros"
-        alterada = datetime.fromtimestamp(arquivo.stat().st_mtime).date()
+        mtime = int(arquivo.stat().st_mtime)  # segundos: a página mostra "há 39 min"
+        alterada = datetime.fromtimestamp(mtime).date()
         notas.append({
             "id": rel,
             "titulo": fm.get("title") or arquivo.stem,
@@ -307,6 +308,7 @@ def gerar(vault: Path, hoje: date | None = None) -> dict:
             "status": fm.get("status") or None,
             "resumo": _resumo(texto, fm),
             "alterada": alterada.isoformat(),
+            "mtime": mtime,
             "grau": 0,
             "obsidian": f"obsidian://open?vault={quote(nome_vault, safe='')}"
                         f"&file={quote(rel, safe='')}",
