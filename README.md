@@ -1,6 +1,6 @@
 # Second Brain 3D
 
-Visualizador 3D, com visual de galáxia, de um vault do Obsidian. Um script Python lê só os metadados das notas (título, pasta, tags, data, ligações) e uma página Three.js, que funciona offline, mostra as notas como estrelas em volta de um buraco negro.
+Visualizador 3D, com visual de galáxia, de um vault do Obsidian. Um script Python lê só os metadados das notas (título, pasta, tags, data, ligações) e uma página Three.js, que funciona offline, mostra as notas como pontos de luz em anéis em volta de um globo de arame.
 
 ## Como rodar
 
@@ -32,9 +32,36 @@ Para ajustar cores, tamanhos e velocidades, edite `js/config.js` e recarregue a 
 
 ## Interação
 
-Passe o mouse sobre uma estrela para ver o título. Clique (ou toque) para a câmera voar até ela: as ligações acendem e o painel mostra título, área, tags, data, ligações, notas ligadas e o botão para abrir no Obsidian. Clique numa nota ligada para pular para ela. Esc, clique no vazio ou "Fechar" voltam a câmera. O botão "Páginas" abre a lista com busca por título, área e tag (com ou sem acento). Teste das funções de busca: `node tests/test_busca.js`.
+| Ação | O que acontece |
+|---|---|
+| Passar o mouse numa nota | As ligações dela acendem em linhas claras e aparece título, área, número de ligações, quando mudou e o resumo |
+| Clicar na nota | A câmera voa até ela e abre o painel, com o botão para abrir no Obsidian |
+| Clicar no globo | Abre a Home, com cartões, gráfico e notas por área |
+| `/` | Busca por título, área ou tag (com ou sem acento) |
+| `N` | Nomes das áreas |
+| `L` | Ligações ao fundo |
+| `T` | Passeio automático pelas notas mais ligadas |
+| `Esc` | Fecha o que estiver aberto |
+
+O painel Ajustes, à direita, esconde áreas, muda a qualidade e liga o passeio quando ninguém mexe. As escolhas ficam guardadas no navegador. "AO VIVO" só aparece com o observador rodando; sem ele, aparece a data dos dados.
+
+**Onde fica cada nota:** hubs e notas com 40 ligações ou mais perto do globo, Pesquisa num anel só dela, as outras áreas dividindo o anel do meio, e áreas novas na órbita de fora. A posição depende só do nome da nota, então ela não muda de lugar quando o vault cresce.
+
+**Dentro do Ultron:** `index.html?embutido=1` carrega a galáxia parada e a mostra na hora quando a interface pede (`js/embutido.js`).
+
+Testes em Node: `node tests/test_layout.js`, `node tests/test_busca.js` e `node tests/test_home.js`.
 
 ## Telas
+
+Fase 6 (galáxia em anéis). As notas das imagens são fictícias.
+
+![Galáxia no desktop](docs/img/fase6-galaxia-desktop.png)
+
+![Ligações de uma nota](docs/img/fase6-ligacoes.png)
+
+| Home | Celular |
+|---|---|
+| ![Home](docs/img/fase6-home.png) | ![Galáxia no celular](docs/img/fase6-celular.png) |
 
 Fase 5 (Home de abertura com cartões, gráfico dos últimos 30 dias e notas por área; "Explorar" ou Esc fecha e mostra a galáxia).
 
