@@ -1,26 +1,18 @@
 /*
-  Second Brain 3D: forma da galáxia (raios do núcleo e anéis de pontos em órbita).
+  Second Brain 3D: a matéria da galáxia (poeira dourada, linhas de órbita e pulsos nas ligações).
 
-  O que faz: SB.criarGalaxia(cena) acrescenta à cena dois elementos inspirados no vídeo de referência:
-  - raios finos saindo do buraco negro até cada aglomerado (na cor da área) e alguns raios soltos
-    em todas as direções, bem fracos;
-  - anéis elípticos de pontos pequenos, inclinados, que giram devagar (um deles verde e mais vivo).
-  Devolve { atualizar(t, dt), definirAreas(areas) }.
-  - definirAreas(areas): areas vem de SB.calcularLayout(dados).areas ({ id, cor, n, centro, raio });
-    refaz só os raios dos aglomerados, então vale chamar a cada mudança do vault.
-  - atualizar(t, dt): gira os anéis; chamado a cada quadro pelo app.js (lista "partes").
+  O que faz:
+  - SB.criarGalaxia(cena): faixas de grãos em anel que giram devagar e três linhas finas de órbita.
+    Devolve { atualizar(t, dt) }.
+  - SB.criarPulsos(cena, estrelas): de tempos em tempos escolhe uma ligação REAL entre duas notas e faz um
+    arco claro correr de uma até a outra. Devolve { atualizar(t, dt), definirLinks(links) }.
 
-  Como usar: carregar depois de layout.js e antes de app.js.
-    var galaxia = SB.criarGalaxia(cena);
-    galaxia.definirAreas(SB.calcularLayout(VAULT_DATA).areas);
-  Para ajustar o visual: SB.config.galaxia em js/config.js.
+  Como usar: carregar depois de config.js e antes de app.js. Ajustes em SB.config.poeira, orbitas e pulso.
 
   Perguntas rápidas:
-  - Por que os raios não usam Math.random? Os pontos finais vêm do hash do id da área (SB._unidade),
-    então os raios não mudam de lugar a cada recarga nem quando o vault muda.
-  - Por que a ponta do raio perto do núcleo é mais clara? É o brilho do vídeo: a luz sai do centro
-    e some no caminho. A cor vai de brilhoRaio (núcleo) a 15% (aglomerado).
-  - Por que os anéis são THREE.Points e não linhas? Ficam pontilhados como no vídeo, em 1 draw call por anel.
+  - A poeira representa alguma coisa? Não, é só visual. As notas são os pontos brancos e dourados.
+  - Mais de dez mil grãos não travam? Cada faixa é um único desenho e fica parada na memória da placa;
+    o giro é da faixa inteira, não de grão em grão.
 */
 
 window.SB = window.SB || {};
@@ -28,133 +20,125 @@ window.SB = window.SB || {};
 SB.criarGalaxia = function (cena) {
   'use strict';
 
-  var cfg = SB.config.galaxia;
-  var raioAnel = SB.config.layout.raioAnel;
-  var raioInicio = SB.config.raioHorizonte + 1; // os raios nascem logo fora do horizonte de eventos
-  var pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-  var cor = new THREE.Color();
+  var cfg = SB.config;
+  var semente = 11; // sorteio com semente: a poeira fica igual em toda abertura
+  function R() { semente = (semente * 16807) % 2147483647; return semente / 2147483647; }
 
-  // Material de linhas compartilhado pelos dois conjuntos de raios
-  function materialRaios() {
-    return new THREE.LineBasicMaterial({
-      vertexColors: true, transparent: true, opacity: cfg.opacidadeRaio,
-      blending: THREE.AdditiveBlending, depthWrite: false
-    });
-  }
-
-  // Escreve um raio (2 vértices) em pos/cor a partir da origem até o ponto final
-  function escreverRaio(pos, cores, k, dir, fim, hex, brilho) {
-    cor.set(hex);
-    var o = k * 6;
-    pos[o] = dir[0] * raioInicio; pos[o + 1] = dir[1] * raioInicio; pos[o + 2] = dir[2] * raioInicio;
-    pos[o + 3] = fim[0]; pos[o + 4] = fim[1]; pos[o + 5] = fim[2];
-    cores[o] = cor.r * brilho; cores[o + 1] = cor.g * brilho; cores[o + 2] = cor.b * brilho;
-    cores[o + 3] = cor.r * 0.15; cores[o + 4] = cor.g * 0.15; cores[o + 5] = cor.b * 0.15;
-  }
-
-  // Direção unitária determinística a partir de um texto e um sufixo
-  function direcao(texto, sufixo) {
-    var u1 = SB._unidade(texto, sufixo + 'a'), u2 = SB._unidade(texto, sufixo + 'b');
-    var cosT = 2 * u1 - 1, senT = Math.sqrt(1 - cosT * cosT), fi = 2 * Math.PI * u2;
-    return [senT * Math.cos(fi), cosT, senT * Math.sin(fi)];
-  }
-
-  // ---- Raios soltos (fixos, não dependem do vault) ------------------------
-  (function criarExtras() {
-    var n = cfg.raiosExtras;
-    var pos = new Float32Array(n * 6), cores = new Float32Array(n * 6);
-    for (var k = 0; k < n; k++) {
-      var d = direcao('extra' + k, 'r');
-      var alcance = cfg.alcanceExtras * (0.5 + 0.5 * SB._unidade('extra' + k, 'len'));
-      escreverRaio(pos, cores, k, d, [d[0] * alcance, d[1] * alcance, d[2] * alcance], '#dfe6ff', cfg.brilhoRaio * 0.4);
+  var faixas = cfg.poeira.map(function (f) {
+    var n = f.graos, pos = new Float32Array(n * 3), cor = new Float32Array(n * 3), tam = new Float32Array(n);
+    var cores = f.cores.map(function (h) { return new THREE.Color(h); });
+    for (var i = 0; i < n; i++) {
+      var ang = 2 * Math.PI * R();
+      // Média de sorteios junta os grãos no meio da faixa; "forma" controla quanto
+      var d = 0, v = Math.round(f.forma * 2);
+      for (var k = 0; k < v; k++) d += R();
+      d /= v;
+      // A faixa respira: alarga e estreita ao longo da volta, para não parecer desenhada com compasso
+      var onda = 2.2 * Math.sin(ang * 3 + f.raioMin) + 1.4 * Math.sin(ang * 7 + 1.3);
+      var r = f.raioMin + (f.raioMax - f.raioMin) * d + onda;
+      pos[i * 3] = Math.cos(ang) * r;
+      pos[i * 3 + 1] = (R() + R() - 1) * f.altura;
+      pos[i * 3 + 2] = Math.sin(ang) * r;
+      var c = cores[Math.floor(R() * cores.length)], b = f.brilho * (0.35 + 0.65 * R());
+      cor[i * 3] = c.r * b; cor[i * 3 + 1] = c.g * b; cor[i * 3 + 2] = c.b * b;
+      tam[i] = f.tam * (0.7 + Math.pow(R(), 5) * 1.6); // poucos grãos grandes no meio de muitos pequenos
     }
     var geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(cores, 3));
-    var obj = new THREE.LineSegments(geo, materialRaios());
-    obj.frustumCulled = false;
-    cena.add(obj);
-  })();
-
-  // ---- Raios até os aglomerados (refeitos em definirAreas) ----------------
-  var geoRaios = new THREE.BufferGeometry();
-  var raiosArea = new THREE.LineSegments(geoRaios, materialRaios());
-  raiosArea.frustumCulled = false;
-  cena.add(raiosArea);
-
-  function definirAreas(areas) {
-    areas = areas || [];
-    // quantidade de raios por área cresce devagar com o número de notas
-    var total = 0, contagens = areas.map(function (a) {
-      var c = cfg.raiosPorArea + Math.floor(a.n / 6);
-      total += c;
-      return c;
-    });
-    var pos = new Float32Array(total * 6), cores = new Float32Array(total * 6);
-    var k = 0;
-    areas.forEach(function (a, i) {
-      for (var j = 0; j < contagens[i]; j++) {
-        // ponto dentro do aglomerado, sorteado pelo id da área
-        var d = direcao(a.id, 'p' + j);
-        var dist = a.raio * Math.cbrt(SB._unidade(a.id, 'q' + j));
-        var fim = [a.centro[0] + d[0] * dist, a.centro[1] + d[1] * dist, a.centro[2] + d[2] * dist];
-        var norma = Math.hypot(fim[0], fim[1], fim[2]) || 1;
-        escreverRaio(pos, cores, k++, [fim[0] / norma, fim[1] / norma, fim[2] / norma], fim, a.cor, cfg.brilhoRaio);
-      }
-    });
-    geoRaios.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    geoRaios.setAttribute('color', new THREE.BufferAttribute(cores, 3));
-    geoRaios.setDrawRange(0, total * 2);
-  }
-
-  // ---- Anéis de pontos ----------------------------------------------------
-  // Pontos redondos que somem na borda, tamanho em px independente da distância
-  var matAnel = function (hex, tam) {
-    return new THREE.ShaderMaterial({
-      uniforms: { uCor: { value: new THREE.Color(hex) }, uTam: { value: tam * pixelRatio } },
+    geo.setAttribute('cor', new THREE.BufferAttribute(cor, 3));
+    geo.setAttribute('tam', new THREE.BufferAttribute(tam, 1));
+    var pts = new THREE.Points(geo, new THREE.ShaderMaterial({
+      uniforms: { uPR: SB.escalaPonto },
       vertexShader: [
-        'uniform float uTam;',
-        'void main() {',
-        '  gl_PointSize = uTam;',
-        '  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);',
-        '}'
+        'attribute vec3 cor; attribute float tam; uniform float uPR; varying vec3 vC;',
+        'void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vC = cor;',
+        '  gl_PointSize = max(1.0, tam * clamp(330.0 / max(-mv.z, 1.0), 0.75, 2.6) * uPR);',
+        '  gl_Position = projectionMatrix * mv; }'
       ].join('\n'),
       fragmentShader: [
-        'uniform vec3 uCor;',
-        'void main() {',
-        '  float a = smoothstep(0.5, 0.1, length(gl_PointCoord - 0.5));',
-        '  gl_FragColor = vec4(uCor * a, 1.0);',
-        '}'
+        'varying vec3 vC;',
+        'void main() { float a = smoothstep(0.5, 0.2, length(gl_PointCoord - 0.5)); gl_FragColor = vec4(vC * a, 1.0); }'
       ].join('\n'),
       blending: THREE.AdditiveBlending, depthWrite: false, transparent: true
-    });
-  };
-
-  var aneis = cfg.aneis.map(function (def, idx) {
-    var n = def.pontos, pos = new Float32Array(n * 3);
-    var R = def.raio * raioAnel;
-    for (var i = 0; i < n; i++) {
-      // ângulo quase uniforme, com pequeno desvio de raio e altura para o anel não parecer régua
-      var ang = 2 * Math.PI * (i + SB._unidade('anel' + idx, 'j' + i)) / n;
-      var r = R * (1 + (SB._unidade('anel' + idx, 'r' + i) - 0.5) * 0.04);
-      pos[i * 3] = Math.cos(ang) * r;
-      pos[i * 3 + 1] = (SB._unidade('anel' + idx, 'y' + i) - 0.5) * 3;
-      pos[i * 3 + 2] = Math.sin(ang) * r * 0.62; // elipse
-    }
-    var geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    var pts = new THREE.Points(geo, matAnel(def.cor, def.tam));
+    }));
     pts.frustumCulled = false;
-    var plano = new THREE.Object3D();      // inclina o plano do anel; o Points gira dentro dele
-    plano.rotation.set(def.inclinacao, def.giro, 0);
-    plano.add(pts);
-    cena.add(plano);
-    return { pts: pts, vel: def.vel };
+    cena.add(pts);
+    return { pts: pts, giro: f.giro };
   });
 
-  function atualizar(t, dt) {
-    for (var i = 0; i < aneis.length; i++) aneis[i].pts.rotation.y += aneis[i].vel * dt;
+  // Linhas de órbita: círculos quase invisíveis entre o globo e a poeira
+  cfg.orbitas.raios.forEach(function (r) {
+    var p = [];
+    for (var i = 0; i < 160; i++) { var a = 2 * Math.PI * i / 160; p.push(Math.cos(a) * r, 0, Math.sin(a) * r); }
+    var g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    cena.add(new THREE.LineLoop(g, new THREE.LineBasicMaterial({
+      color: '#cfc6f2', transparent: true, opacity: cfg.orbitas.opacidade, blending: THREE.AdditiveBlending, depthWrite: false
+    })));
+  });
+
+  return {
+    atualizar: function (t, dt) {
+      for (var i = 0; i < faixas.length; i++) faixas[i].pts.rotation.y += faixas[i].giro * dt;
+    }
+  };
+};
+
+SB.criarPulsos = function (cena, estrelas) {
+  'use strict';
+
+  var cfg = SB.config.pulso, N = cfg.pontos, links = [];
+  var pos = new Float32Array(N * 3), cor = new Float32Array(N * 3);
+  var geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(cor, 3));
+  var linha = new THREE.Line(geo, new THREE.LineBasicMaterial({
+    vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+  }));
+  linha.frustumCulled = false;
+  linha.visible = false;
+  cena.add(linha);
+
+  var vida = -1, espera = 1.5;
+
+  // Escolhe uma ligação e desenha o arco: curva que abre para fora do centro
+  function nascer() {
+    for (var tent = 0; tent < 12; tent++) {
+      var l = links[Math.floor(Math.random() * links.length)];
+      var a = l && estrelas.posicaoDe(l[0]), b = l && estrelas.posicaoDe(l[1]);
+      if (!a || !b) continue;
+      var dist = Math.hypot(a[0] - b[0], a[2] - b[2]);
+      if (dist < 40) continue; // ligação curta quase não aparece
+      var mx = (a[0] + b[0]) / 2, mz = (a[2] + b[2]) / 2, m = Math.hypot(mx, mz) || 1, abre = dist * 0.35;
+      var c = [mx + mx / m * abre, dist * 0.06, mz + mz / m * abre];
+      for (var i = 0; i < N; i++) {
+        var u = i / (N - 1), w = 1 - u;
+        for (var e = 0; e < 3; e++) pos[i * 3 + e] = w * w * a[e] + 2 * w * u * c[e] + u * u * b[e];
+      }
+      geo.attributes.position.needsUpdate = true;
+      vida = 0;
+      linha.visible = true;
+      return;
+    }
   }
 
-  return { atualizar: atualizar, definirAreas: definirAreas };
+  return {
+    definirLinks: function (l) { links = l || []; },
+    atualizar: function (t, dt) {
+      if (vida < 0) {
+        espera -= dt;
+        if (espera <= 0 && links.length) { espera = cfg.intervalo * (0.6 + Math.random() * 0.8); nascer(); }
+        return;
+      }
+      vida += dt / cfg.duracao;
+      if (vida >= 1) { vida = -1; linha.visible = false; return; }
+      // A ponta corre pelo arco e a cauda se apaga atrás dela
+      var ponta = vida * 1.7;
+      for (var i = 0; i < N; i++) {
+        var d = ponta - i / (N - 1), f = d < 0 ? 0 : Math.pow(Math.max(0, 1 - d / 0.7), 1.6) * 0.85;
+        cor[i * 3] = f; cor[i * 3 + 1] = f * 0.97; cor[i * 3 + 2] = f;
+      }
+      geo.attributes.color.needsUpdate = true;
+    }
+  };
 };

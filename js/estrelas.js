@@ -10,7 +10,9 @@
   - atualizar(t, dt): anima fade e movimento; chamado a cada quadro pelo app.js.
   - contagem(): { estrelas, linhas } presentes (para conferir contra o data.js; ver docs/verificacao-fase3.md).
   - projetar: estrelas visíveis em pixels de tela, para escolher a estrela sob o ponteiro.
-  - destacar(id): aumenta a estrela e as vizinhas e acende só as ligações dela; null limpa.
+  - destacar(id): aumenta a estrela e as vizinhas e faz as ligações dela explodirem em linhas claras,
+    crescendo da nota até cada vizinha; null limpa.
+  - mostrarLinhas(sim): liga ou desliga as ligações de fundo.
   - posicaoDe(id): [x, y, z] da estrela, ou null.
 
   Como usar: carregar depois de config.js e layout.js e antes de app.js.
@@ -22,6 +24,8 @@
     draw calls mantêm o celular fluido.
   - Como uma nota some sem deixar buraco? Ela mantém o slot com alvo 0 até o alfa chegar a 0;
     só então o slot volta para a lista de livres e pode ser reaproveitado.
+  - Por que as notas não têm a cor da área? Visual de referência: branco e lavanda, e dourado só nas
+    mais ligadas do vault (estrelas3d.douradas em config.js).
   - E se o vault ficar vazio? aplicarDados aceita dados sem notas: todas as estrelas apagam.
   - Por que o buffer cresce em potência de 2? Evita realocar a cada nota nova.
 */
@@ -32,7 +36,6 @@ SB.criarEstrelas = function (cena) {
   'use strict';
 
   var cfg = SB.config.estrelas3d;
-  var pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
 
   // ---- Estado por nota ----------------------------------------------------
   var slots = new Map();      // id -> { i, alfa, alvo, alvoPos: [x,y,z] }
@@ -48,6 +51,7 @@ SB.criarEstrelas = function (cena) {
   var selId = null;           // nota destacada (ou null)
   var vizinhosSel = {};       // ids ligados à nota destacada
   var destPos, destCor;       // buffers das ligações destacadas
+  var explosao = 1;           // 0 a 1: quanto as linhas da nota destacada já cresceram
   var geoDest = new THREE.BufferGeometry();
 
   var geoPontos = new THREE.BufferGeometry();
@@ -89,23 +93,25 @@ SB.criarEstrelas = function (cena) {
 
   // ---- Objetos da cena ----------------------------------------------------
   var matPontos = new THREE.ShaderMaterial({
-    uniforms: { uPixelRatio: { value: pixelRatio }, uEscala: { value: 110 } },
+    uniforms: { uPixelRatio: SB.escalaPonto, uEscala: { value: 330 }, uT: { value: 0 } },
     vertexShader: [
       'attribute vec3 cor;',
       'attribute float tamanho;',
       'attribute float alfa;',
       'uniform float uPixelRatio;',
       'uniform float uEscala;',
+      'uniform float uT;',
       'varying vec3 vCor;',
       'varying float vAlfa;',
       'varying float vTam;',
       'void main() {',
       '  vCor = cor;',
       '  vTam = tamanho;',
-      '  vAlfa = alfa;',
+      '  // cintilar leve, cada nota no seu ritmo (a posição serve de sorteio)',
+      '  vAlfa = alfa * (0.86 + 0.14 * sin(uT * 1.3 + position.x * 1.7 + position.z * 2.3));',
       '  vec4 mv = modelViewMatrix * vec4(position, 1.0);',
       '  // tamanho em px na distância de referência; perto cresce, longe encolhe (com teto)',
-      '  float atenua = clamp(uEscala / max(-mv.z, 1.0), 0.35, 2.5);',
+      '  float atenua = clamp(uEscala / max(-mv.z, 1.0), 0.6, 2.4);',
       '  gl_PointSize = tamanho * atenua * uPixelRatio * step(0.001, alfa);',
       '  gl_Position = projectionMatrix * mv;',
       '}'
@@ -115,14 +121,12 @@ SB.criarEstrelas = function (cena) {
       'varying float vAlfa;',
       'varying float vTam;',
       'void main() {',
-      '  // ponto redondo com núcleo claro e borda suave',
-      '  float d = length(gl_PointCoord - 0.5);',
-      '  float a = smoothstep(0.5, 0.0, d);',
-      '  float nucleo = smoothstep(0.18, 0.0, d);',
-      '  vec3 c = mix(vCor, vec3(1.0), nucleo * 0.6);',
-      '  // halo suave só nas notas de grau alto (tamanho > 6 px), para destacar do fundo colorido',
-      '  float halo = smoothstep(0.5, 0.05, d) * 0.45 * smoothstep(6.0, 11.0, vTam);',
-      '  gl_FragColor = vec4(c * (a + halo) * vAlfa, 1.0);',
+      '  // miolo pequeno e nítido com um halo fraco em volta',
+      '  float d = length(gl_PointCoord - 0.5) * 2.0;',
+      '  float miolo = smoothstep(0.42, 0.24, d);',
+      '  float halo = pow(max(0.0, 1.0 - d), 2.6) * 0.5;',
+      '  vec3 c = mix(vCor, vec3(1.0), smoothstep(0.26, 0.0, d) * (vCor.b < 0.4 ? 0.12 : 0.4));',
+      '  gl_FragColor = vec4((c * miolo + vCor * halo) * vAlfa, 1.0);',
       '}'
     ].join('\n'),
     blending: THREE.AdditiveBlending,
@@ -158,6 +162,7 @@ SB.criarEstrelas = function (cena) {
 
   // ---- Auxiliares ---------------------------------------------------------
   var corTmp = new THREE.Color();
+  var corPerto = new THREE.Color(SB.config.interacao.corLinhaPerto), corLonge = new THREE.Color(SB.config.interacao.corLinhaLonge);
 
   // Tamanho em px base: cresce com o grau (ligações), com teto; hub é maior
   function tamanhoDe(nota) {
@@ -210,10 +215,15 @@ SB.criarEstrelas = function (cena) {
         linCor[o] = corTmp.r * f; linCor[o + 1] = corTmp.g * f; linCor[o + 2] = corTmp.b * f;
       }
       if (selId !== null && (l.ia === selId || l.ib === selId)) {
-        for (var q = 0; q < 6; q++) {
-          destPos[d * 6 + q] = linPos[k * 6 + q];
-          destCor[d * 6 + q] = linCor[k * 6 + q] * 3; // mais viva que a ligação comum
+        // Sai sempre da nota destacada e vai até a vizinha, parando em "explosao" (0 a 1) do caminho
+        var de = (l.ia === selId ? 0 : 3), ate = 3 - de, u = 1 - Math.pow(1 - explosao, 3);
+        for (var q = 0; q < 3; q++) {
+          var p0 = linPos[k * 6 + de + q], p1 = linPos[k * 6 + ate + q];
+          destPos[d * 6 + q] = p0;
+          destPos[d * 6 + 3 + q] = p0 + (p1 - p0) * u;
         }
+        destCor[d * 6] = corPerto.r * f; destCor[d * 6 + 1] = corPerto.g * f; destCor[d * 6 + 2] = corPerto.b * f;
+        destCor[d * 6 + 3] = corLonge.r * f; destCor[d * 6 + 4] = corLonge.g * f; destCor[d * 6 + 5] = corLonge.b * f;
         d++;
       }
     }
@@ -231,16 +241,18 @@ SB.criarEstrelas = function (cena) {
     ultimoDados = dados || { areas: [], notas: [], links: [] };
     var notas = ultimoDados.notas || [];
     var layout = SB.calcularLayout(ultimoDados);
-    var corArea = {};
-    layout.areas.forEach(function (a) { corArea[a.id] = a.cor; });
 
     var presentes = {};
     corPorId = {};
+    // As N notas mais ligadas do vault ficam douradas
+    var douradas = {};
+    notas.slice().sort(function (a, b) { return (b.grau || 0) - (a.grau || 0); }).slice(0, cfg.douradas)
+      .forEach(function (n) { if (n.grau > 0) douradas[n.id] = true; });
     notas.forEach(function (nota) {
       presentes[nota.id] = true;
       var p = layout.notas[nota.id];
-      var hex = nota.hub ? cfg.corHub : (corArea[nota.area] || '#ffffff');
-      corPorId[nota.id] = corArea[nota.area] || '#ffffff';
+      var hex = douradas[nota.id] ? cfg.corDourada : cfg.cores[SB.hash32(nota.id) % cfg.cores.length];
+      corPorId[nota.id] = '#d8ceff';
       var s = slots.get(nota.id);
       if (!s) {
         // nota nova: nasce já na posição final, com alfa 0 e fade-in
@@ -264,6 +276,8 @@ SB.criarEstrelas = function (cena) {
   }
 
   function atualizar(t, dt) {
+    matPontos.uniforms.uT.value = t;
+    if (explosao < 1) { explosao = Math.min(1, explosao + dt / SB.config.interacao.explosaoS); sujo = true; animando = true; }
     if (!animando) return;
     var passoFade = dt / (cfg.fadeMs / 1000);
     var suave = 1 - Math.exp(-dt * 4); // aproximação exponencial da posição
@@ -328,6 +342,7 @@ SB.criarEstrelas = function (cena) {
 
   // Destaca uma nota (ou limpa com null): tamanhos e ligações acesas
   function destacar(id) {
+    if (id !== null && id !== selId) explosao = 0; // nota nova: as linhas crescem de novo
     selId = id;
     vizinhosSel = {};
     if (id !== null) SB.busca.vizinhos((ultimoDados && ultimoDados.links) || [], id).forEach(function (v) { vizinhosSel[v] = true; });
@@ -341,5 +356,6 @@ SB.criarEstrelas = function (cena) {
     return s && s.alvo === 1 ? [pos[s.i * 3], pos[s.i * 3 + 1], pos[s.i * 3 + 2]] : null;
   }
 
-  return { atualizar: atualizar, aplicarDados: aplicarDados, contagem: contagem, projetar: projetar, destacar: destacar, posicaoDe: posicaoDe };
+  return { atualizar: atualizar, aplicarDados: aplicarDados, contagem: contagem, projetar: projetar, destacar: destacar, posicaoDe: posicaoDe,
+    mostrarLinhas: function (sim) { linhas.visible = !!sim; } };
 };

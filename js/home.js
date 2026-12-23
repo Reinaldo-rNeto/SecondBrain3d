@@ -14,7 +14,7 @@
   Perguntas rápidas:
   - Por que o gráfico é um canvas 2D próprio? Sem biblioteca de gráfico: menos peso e funciona offline.
   - Por que só textContent? Títulos e sessões vêm do vault; innerHTML abriria brecha de injeção.
-  - A Home abre sozinha? Sim, ao carregar (decisão do plano). "Explorar" ou Esc fecham; o botão Home reabre.
+  - A Home abre sozinha? Não mais: a galáxia aparece primeiro. Abre pelo botão Home ou clicando no globo.
   - O que acontece ao clicar numa área ou nota? A Home fecha e a câmera voa até lá (callbacks do app.js).
 */
 window.SB = window.SB || {};
@@ -110,7 +110,7 @@ SB.criarHome = function (ops) {
     var base = h - 14;                 // reserva uma faixa embaixo para as datas
     var passo = w / n;
     var larg = Math.max(2, passo * 0.62);
-    g.fillStyle = '#4895ef';
+    g.fillStyle = '#c3baff';
     serieAtual.forEach(function (p, i) {
       var alt = Math.max(p.n ? 2 : 1, (p.n / maxAtual) * (base - 4));
       g.globalAlpha = p.n ? 0.9 : 0.25;
@@ -236,16 +236,14 @@ SB.criarHome = function (ops) {
 
   // Chamado a cada data.js novo; refaz o conteúdo e mantém aberta ou fechada como estava
   function definirDados(novos) {
-    var primeira = dados === null;
     dados = novos;
     montar();
-    if (primeira) abrir(); // abre por padrão só na primeira carga; atualizações ao vivo não reabrem
   }
 
   btnHome.addEventListener('click', alternar);
   window.addEventListener('resize', desenharGrafico);
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && !elHome.hidden) fechar();
+    if (e.key === 'Escape' && !elHome.hidden && !e.defaultPrevented) { fechar(); e.preventDefault(); }
   });
 
   return { abrir: abrir, fechar: fechar, alternar: alternar, aberta: function () { return !elHome.hidden; }, definirDados: definirDados };

@@ -1,7 +1,7 @@
 /*
   Second Brain 3D: sincronia da página com o vault (recarrega data.js sozinha).
 
-  O que faz: SB.iniciarSincronia(aoMudar) devolve { parar(), agora() }.
+  O que faz: SB.iniciarSincronia(aoMudar) devolve { parar(), agora(), aoVivo(), pausar(), retomar() }.
   - Chama aoMudar(window.VAULT_DATA) uma vez ao iniciar e depois só quando o gerado_em muda.
   - A cada sincronia.intervaloMs injeta <script src="data.js?t=..."> e <script src="vivo.js?t=...">
     (funciona em file://, onde fetch é bloqueado).
@@ -17,6 +17,7 @@
   - E se data.js vier corrompido? Erro de sintaxe não executa a atribuição, então window.VAULT_DATA
     segue o anterior; se vier um objeto inválido, restauro a última cópia boa. A cena não quebra.
   - Os ciclos podem se sobrepor? Não: o próximo só é agendado depois do onload/onerror dos dois scripts.
+  - pausar/retomar para quê? Dentro do Ultron a galáxia fica carregada e escondida; pausada, não lê o disco.
   - E com a aba escondida? Pausa; ao voltar faz um ciclo na hora.
 */
 
@@ -35,7 +36,7 @@ SB.iniciarSincronia = function (aoMudar) {
 
   var ultimoBom = valido(window.VAULT_DATA) ? window.VAULT_DATA : null; // última cópia válida
   var ultimoGerado = ultimoBom ? ultimoBom.gerado_em : null;
-  var vivoEm = Date.now();    // hora do último batimento do observador (começa agora para não alarmar na abertura)
+  var vivoEm = 0;             // hora do último batimento do observador (0 = nunca vi, então não digo que está ao vivo)
   var timer = null, tick = null, parado = false, rodando = false;
 
   // Injeta um script com cache-buster e chama pronto() ao terminar (certo ou errado)
@@ -80,19 +81,26 @@ SB.iniciarSincronia = function (aoMudar) {
     });
   }
 
+  var pausado = false;
   function agendar() {
     clearTimeout(timer);
-    if (!parado && !document.hidden) timer = setTimeout(ciclo, cfg.intervaloMs);
+    if (!parado && !pausado && !document.hidden) timer = setTimeout(ciclo, cfg.intervaloMs);
   }
 
+  function aoVivo() { return Date.now() - vivoEm <= cfg.atrasoAvisoMs; }
+
+  // "AO VIVO 22:57:30" só quando o observador está mesmo rodando; senão mostra de quando são os dados
   function agora() {
-    var idade = Date.now() - vivoEm;
-    if (idade > cfg.atrasoAvisoMs) return 'observador desligado';
-    return 'atualizado há ' + Math.max(0, Math.round(idade / 1000)) + 's';
+    if (aoVivo()) return 'AO VIVO ' + new Date().toLocaleTimeString('pt-BR');
+    var m = /^(\d+)-(\d+)-(\d+)T(\d+:\d+)/.exec(ultimoGerado || '');
+    return m ? 'DADOS DE ' + m[3] + '/' + m[2] + ' ' + m[4] : 'SEM DADOS';
   }
 
   function pintar() {
-    if (rotulo) rotulo.textContent = agora();
+    if (!rotulo) return;
+    rotulo.textContent = agora();
+    rotulo.classList.toggle('vivo', aoVivo());
+    rotulo.title = aoVivo() ? 'Acompanhando o vault' : 'O observador está desligado. Para acompanhar ao vivo: python gerar.py --observar';
   }
 
   function aoVoltar() {
@@ -113,5 +121,9 @@ SB.iniciarSincronia = function (aoMudar) {
   pintar();
   ciclo();
 
-  return { parar: parar, agora: agora };
+  return {
+    parar: parar, agora: agora, aoVivo: aoVivo,
+    pausar: function () { pausado = true; clearTimeout(timer); },
+    retomar: function () { pausado = false; clearTimeout(timer); ciclo(); } // já busca o que mudou
+  };
 };

@@ -36,38 +36,45 @@ function dados(areas, hubs) {
     notas: notas, links: []
   };
 }
-const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const casos = [];
 const caso = (nome, fn) => casos.push([nome, fn]);
 
-caso('raio_proporcional_a_raiz', () => {
-  const L = SB.calcularLayout(dados({ pesquisa: 100, projetos: 1 }));
-  const c = SB.config.layout;
-  const r = {};
-  L.areas.forEach((a) => { r[a.id] = a.raio; });
-  assert.ok(Math.abs(r.pesquisa - (c.raioBase + c.raioPorRaiz * 10)) < 1e-9);
-  assert.ok(Math.abs(r.projetos - (c.raioBase + c.raioPorRaiz)) < 1e-9);
-  // 100x mais notas dá bem menos que 100x de raio (com a raiz e a base: 4,6x)
-  assert.ok(r.pesquisa < 10 * r.projetos);
+const R = (p) => Math.hypot(p[0], p[2]);           // distância ao centro, no plano dos anéis
+const cfg = SB.config.layout;
+
+caso('cada_area_no_seu_anel', () => {
+  const L = SB.calcularLayout(dados({ pesquisa: 60, projetos: 40, novidade: 5 }));
+  const perto = (id, raio) => Object.keys(L.notas).filter((k) => k.startsWith(id + '/')).forEach((k) => {
+    assert.ok(Math.abs(R(L.notas[k]) - raio) <= cfg.espessura, k);
+  });
+  perto('pesquisa', cfg.anelPesquisa.raio);
+  perto('projetos', cfg.anelAreas);
+  perto('novidade', cfg.extra.raio);               // área fora da config vai para a órbita de fora
 });
 
-caso('posicao_estavel_e_sem_mudar_angulo', () => {
-  const d1 = dados({ pesquisa: 30, projetos: 5 });
-  const d2 = dados({ pesquisa: 30, projetos: 5 });
-  const a = SB.calcularLayout(d1), b = SB.calcularLayout(d2);
-  assert.deepStrictEqual(a.notas['projetos/n2'], b.notas['projetos/n2']);
-  // remover outras notas da mesma área só escala o raio: a direção a partir do centro é a mesma
-  const d3 = dados({ pesquisa: 30, projetos: 3 });
-  const c = SB.calcularLayout(d3);
-  const cen = (L) => L.areas.find((x) => x.id === 'projetos').centro;
-  const dir = (L) => {
-    const p = L.notas['projetos/n2'], o = cen(L);
-    const v = [p[0] - o[0], p[1] - o[1], p[2] - o[2]];
-    const m = Math.hypot(v[0], v[1], v[2]);
-    return v.map((x) => x / m);
-  };
-  dir(a).forEach((x, i) => assert.ok(Math.abs(x - dir(c)[i]) < 1e-9));
-  assert.deepStrictEqual(cen(a), cen(c));
+caso('nota_dentro_do_setor_da_area', () => {
+  const L = SB.calcularLayout(dados({ dados: 50 }));
+  const [ini, larg] = cfg.setores.dados;
+  Object.values(L.notas).forEach((p) => {
+    const ang = (Math.atan2(p[2], p[0]) * 180 / Math.PI + 360) % 360;
+    assert.ok(ang >= ini - 1e-6 && ang <= ini + larg + 1e-6);
+  });
+});
+
+caso('setores_nao_se_sobrepoem', () => {
+  const s = Object.values(cfg.setores).sort((a, b) => a[0] - b[0]);
+  s.forEach((x, i) => assert.ok(x[0] + x[1] <= (i + 1 < s.length ? s[i + 1][0] : 360)));
+});
+
+caso('posicao_estavel_quando_outras_notas_mudam', () => {
+  const a = SB.calcularLayout(dados({ pesquisa: 30, projetos: 5 }));
+  const b = SB.calcularLayout(dados({ pesquisa: 90, projetos: 3, nova: 8 }));
+  ['projetos/n2', 'pesquisa/n7'].forEach((id) => assert.deepStrictEqual(a.notas[id], b.notas[id]));
+});
+
+caso('centro_da_area_fica_em_cima_do_anel', () => {
+  const L = SB.calcularLayout(dados({ pesquisa: 5, projetos: 5, nova: 1 }));
+  L.areas.forEach((a) => assert.ok(R(a.centro) > cfg.hubs.raioMax, a.id)); // nunca no globo
 });
 
 caso('area_nova_nao_move_as_outras', () => {
@@ -87,17 +94,23 @@ caso('todas_as_notas_tem_posicao', () => {
   assert.ok(L.areas.find((a) => a.id === 'outros'), 'área vinda só das notas também existe');
 });
 
-caso('hub_fica_perto_do_miolo', () => {
+caso('hub_fica_perto_do_globo', () => {
   const hubs = {};
   for (let i = 0; i < 20; i++) hubs['pesquisa/n' + i] = true;
-  const d = dados({ pesquisa: 200 }, hubs);
+  const L = SB.calcularLayout(dados({ pesquisa: 200 }, hubs));
+  Object.keys(hubs).forEach((id) => {
+    const r = R(L.notas[id]);
+    assert.ok(r >= cfg.hubs.raioMin && r <= cfg.hubs.raioMax);
+    assert.ok(r > SB.config.globo.raio);
+  });
+});
+
+caso('nota_muito_ligada_fica_perto_do_globo_mesmo_sem_a_tag', () => {
+  const d = dados({ pesquisa: 5 });
+  d.notas[0].grau = cfg.hubs.grauMin;
   const L = SB.calcularLayout(d);
-  const c = L.areas[0].centro;
-  const media = (filtro) => {
-    const ns = d.notas.filter(filtro);
-    return ns.reduce((s, n) => s + dist(L.notas[n.id], c), 0) / ns.length;
-  };
-  assert.ok(media((n) => n.hub) < media((n) => !n.hub));
+  assert.ok(R(L.notas['pesquisa/n0']) <= cfg.hubs.raioMax);
+  assert.ok(R(L.notas['pesquisa/n1']) > cfg.hubs.raioMax);
 });
 
 caso('dados_vazios', () => {

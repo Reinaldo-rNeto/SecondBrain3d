@@ -4,31 +4,32 @@
   O que faz: junta num lugar só as cores, tamanhos e velocidades que os outros scripts usam,
   para ajustar o visual sem caçar número no meio do código.
 
-  Como usar: carregar antes de fundo.js, buracoNegro.js e app.js. Para testar um valor,
+  Como usar: carregar antes de todos os outros scripts de js/. Para testar um valor,
   mude aqui e recarregue a página (F5).
 
   Perguntas rápidas:
-  - Por que o ruído GLSL está aqui? O disco, o anel de lente e a nebulosa usam o mesmo ruído;
-    ficar num lugar só evita três cópias diferentes.
-  - Por que as cores são quase todas cinza? Referência visual do vídeo (spec da fase 2):
-    paleta monocromática, a única cor quente é o buraco negro.
+  - Qual é o desenho da galáxia? Do centro para fora: globo de arame, notas principais (hubs), faixa de
+    poeira dourada, anel das áreas, anel da Pesquisa, faixa de poeira mais rala e a órbita das áreas novas.
+  - Por que as notas são todas claras, sem cor por área? É o visual de referência: branco e lavanda, com
+    dourado só nas mais ligadas. A cor da área continua no painel, na lista e na Home.
+  - Mudei um raio e as notas ficaram em cima da poeira. E agora? Os raios de "layout" e de "poeira" são
+    pensados juntos: mexeu em um, confira o outro.
 */
 
 window.SB = window.SB || {};
 
 SB.config = {
-  // Cor de fundo da página e da cena
-  corFundo: 0x02030a,
+  corFundo: 0x030306,
 
-  // Câmera: posição inicial (y baixo = disco quase de perfil, como na referência) e limites de zoom
-  camera: { fov: 50, posicao: [0, 110, 330], distMin: 20, distMax: 400 },
+  // Câmera: posição inicial (inclinada, vendo os anéis como elipses), ponto para onde olha e zoom
+  camera: { fov: 45, posicao: [0, 150, 292], alvo: [0, 8, 0], distMin: 30, distMax: 560 },
 
   // Rotação automática da câmera e tempo parado até ela voltar (ms)
-  rotacao: 0.35,
+  rotacao: 0.3,
   retomadaMs: 4000,
 
-  // Bloom (UnrealBloomPass): força, raio e limiar de brilho
-  bloom: { forca: 1.1, raio: 0.6, limiar: 0.15 },
+  // Bloom (brilho em volta do que é claro). Limiar alto: só as estrelas brilham, a nuvem não.
+  bloom: { forca: 0.28, raio: 0.3, limiar: 0.75 },
 
   // Abaixo desta largura (px) a página é tratada como celular: bloom em meia resolução
   larguraCelular: 768,
@@ -36,69 +37,76 @@ SB.config = {
   // Maior passo de tempo por quadro (s): evita salto na animação ao voltar de outra aba
   dtMax: 0.1,
 
-  // Buraco negro
-  raioHorizonte: 6,
-  disco: { raioInterno: 8, raioExterno: 22, velocidade: 0.6, intensidade: 1.6 },
-  lente: { raioInterno: 6.6, raioExterno: 9, intensidade: 1.1 },
-  corDiscoQuente: [1.0, 0.72, 0.38],  // dourado (borda externa)
-  corDiscoBranca: [1.0, 0.95, 0.86],  // branco quente (borda interna)
+  // Globo de arame no centro (js/nucleo.js)
+  globo: { raio: 11, meridianos: 9, paralelos: 8, cor: '#d9d3bd', opacidade: 0.26, giro: 0.12 },
 
-  // Fundo
-  estrelas: { quantidade: 4000, raioMin: 400, raioMax: 900 },
-  nebulosa: { raio: 1500, intensidade: 0.2 },
-  cometas: { quantidade: 3, raioMin: 110, raioMax: 300, pontosCauda: 64 },
+  // Fundo: estrelas distantes e nuvem violeta (js/fundo.js)
+  ceu: { quantidade: 900, raioMin: 500, raioMax: 1100 },
+  nuvem: { intensidade: 1, velocidade: 0.0011 },
 
-  // Fase 3: onde ficam os aglomerados de notas. Raio do aglomerado = raioBase + raioPorRaiz * sqrt(notas).
-  // As áreas de ordemAreas têm ângulo fixo no anel (área nova não move as outras);
-  // áreas fora da lista vão para uma órbita externa, com ângulo vindo do próprio id.
+  /*
+    Onde fica cada nota (js/layout.js). Ângulos em graus.
+    - hubs: notas com a tag hub, ou com grauMin ligações ou mais, espalhadas entre raioMin e raioMax,
+      em volta do globo.
+    - setores: áreas que dividem o anel do meio; cada uma tem começo e largura FIXOS, por isso
+      uma área crescer não empurra as outras.
+    - anelPesquisa: a área com mais notas ganha um anel só dela.
+    - extra: áreas novas, que não estão na lista, vão para a órbita de fora.
+    - espessura/altura: quanto a nota pode fugir do raio e do plano do anel.
+  */
   layout: {
-    raioAnel: 120, inclinacao: 0.35, raioBase: 6, raioPorRaiz: 4, orbitaExtra: 1.45,
-    // Altura (eixo y) de cada aglomerado: sorteada pelo id da área, de -alturaMax a +alturaMax.
-    // 0 devolve o anel plano da fase 3.
-    alturaMax: 10,
-    // 'neon' usa coresNeon (uma cor viva por área, como no vídeo de referência da galáxia);
-    // 'cinza' volta a usar as cores do data.js (paleta antiga, quase monocromática).
-    paleta: 'cinza',
-    coresNeon: {
-      projetos: '#FF9F43', dados: '#3DDCF5', sistemas: '#8C7BFF', pesquisa: '#5CFF8F',
-      seguranca: '#FF3D6E', pessoal: '#FFD23F', diario: '#C77DFF', inbox: '#4DA8FF',
-      arquivo: '#9AA5B8', Clippings: '#FF7AD9', outros: '#8791A5'
+    hubs: { raioMin: 32, raioMax: 66, grauMin: 40 },
+    anelAreas: 112,
+    setores: {
+      projetos: [0, 92], dados: [96, 62], sistemas: [162, 62], seguranca: [228, 32], pessoal: [264, 24],
+      arquivo: [292, 18], diario: [313, 9], inbox: [324, 9], Clippings: [335, 9], outros: [346, 12]
     },
-    ordemAreas: ['projetos', 'dados', 'sistemas', 'pesquisa', 'seguranca', 'pessoal',
-                 'diario', 'inbox', 'arquivo', 'Clippings', 'outros']
+    anelPesquisa: { id: 'pesquisa', raio: 133 },
+    extra: { raio: 186, largura: 16 },
+    espessura: 9,
+    altura: 4
   },
 
-  // Forma da galáxia (js/galaxia.js), inspirada no vídeo de referência:
-  // raios saindo do núcleo até cada aglomerado e anéis de pontos em órbita.
-  galaxia: {
-    raiosPorArea: 6,          // raios até cada aglomerado, somados a 1 a cada 6 notas
-    raiosExtras: 30,         // raios soltos em todas as direções, bem fracos
-    alcanceExtras: 420,       // até onde vão os raios soltos (unidades da cena)
-    brilhoRaio: 0.4,          // intensidade da ponta que sai do núcleo (0 a 1)
-    opacidadeRaio: 0.15,
-    // Anéis de pontos: raio (múltiplo de layout.raioAnel), inclinação e giro do plano (rad),
-    // quantidade de pontos, velocidade de giro (rad/s), cor e tamanho do ponto (px)
-    aneis: []   // anéis de pontos removidos (visual mais limpo); recoloque itens aqui para voltar
-  },
+  // Poeira (js/galaxia.js): faixas de grãos. forma: concentração no meio da faixa (maior = mais fina)
+  poeira: [
+    { graos: 5200, raioMin: 74, raioMax: 99, forma: 2.2, cores: ['#e6c27a', '#bf9f62', '#ffeabf', '#9c8354'], tam: 1.7, brilho: 0.8, altura: 3.2, giro: 0.006 },
+    { graos: 3600, raioMin: 146, raioMax: 176, forma: 1.8, cores: ['#d6bd86', '#ad9668', '#f2e4c4', '#8f86a8'], tam: 1.5, brilho: 0.62, altura: 4, giro: 0.0035 },
+    { graos: 1500, raioMin: 178, raioMax: 270, forma: 1, cores: ['#b9b2d6', '#8d86ad', '#e9e4ff'], tam: 1.25, brilho: 0.4, altura: 12, giro: 0.002 }
+  ],
+  // Linhas finas de órbita na parte de dentro (raios) e a opacidade delas
+  orbitas: { raios: [38, 50, 63], opacidade: 0.07 },
+  // Pulso: de tempos em tempos um arco claro percorre uma ligação real entre duas notas
+  pulso: { intervalo: 3.2, duracao: 2.6, pontos: 72 },
 
-  // Fase 3: aparência das estrelas (tamanho em px base, cresce com o grau) e das ligações
+  // Aparência das notas e das ligações
   estrelas3d: {
-    tamanhoMin: 3.5, tamanhoPorGrau: 0.45, tamanhoMax: 14, tamanhoHub: 1.6,
-    corHub: '#FFC857', fadeMs: 700, opacidadeLinha: 0.05
+    tamanhoMin: 7, tamanhoPorGrau: 0.16, tamanhoMax: 13, tamanhoHub: 1.1,
+    cores: ['#f4f1ff', '#cdc4ff', '#b0a4ff', '#ded8ff'],
+    douradas: 3, corDourada: '#ffa81f',        // as N notas mais ligadas ficam douradas
+    fadeMs: 700, opacidadeLinha: 0.014
   },
 
-  // Fase 3: com que frequência a página relê data.js e quando avisa que o observador parou
+  // Com que frequência a página relê data.js e quando avisa que o observador parou
   sincronia: { intervaloMs: 3000, atrasoAvisoMs: 15000 },
 
-  // Fase 4: interação. Raios de captura em px (mouse e toque), distância final do voo (unidades da cena),
-  // duração do voo (ms) e limites de um toque (px andados e ms) para não confundir com arrastar a câmera.
+  // Interação. Raios de captura em px (mouse e toque), distância final do voo, duração (ms), limites de um
+  // toque (px andados e ms), aumento da nota apontada/vizinha e tempo da explosão de linhas (s).
   interacao: {
-    raioMouse: 18, raioToque: 28, distanciaVoo: 45, vooMs: 1200,
-    toqueMaxPx: 6, toqueMaxMs: 400, multVizinha: 1.4, multSelecionada: 2.2, opacidadeDestaque: 0.85
-  }
+    raioMouse: 16, raioToque: 28, distanciaVoo: 120, vooMs: 1200,
+    toqueMaxPx: 6, toqueMaxMs: 400, multVizinha: 1.25, multSelecionada: 2.1,
+    opacidadeDestaque: 0.36, corLinhaPerto: '#ffe68a', corLinhaLonge: '#fff2c4', explosaoS: 0.32,
+    resumoMs: 350,                              // parado na nota por este tempo: mostra o resumo
+    nomesRaio: 130, nomesMax: 7                 // nomes perto do mouse: alcance (px) e quantos
+  },
+
+  // Passeio: segundos em cada nota
+  passeio: { porNotaS: 8, notas: 12 }
 };
 
-// Ruído de valor 3D com fbm (soma de oitavas). Usado nos shaders do disco, da lente e da nebulosa.
+// Escala dos pontos em pixels, dividida por todos os desenhos de pontos. O app.js atualiza quando muda a tela ou a qualidade.
+SB.escalaPonto = { value: 1 };
+
+// Ruído de valor 3D com fbm (soma de oitavas). Usado uma vez, para desenhar a textura da nuvem.
 SB.glslRuido = [
   'float sbHash(vec3 p) {',
   '  p = fract(p * 0.3183099 + 0.1);',
@@ -117,7 +125,7 @@ SB.glslRuido = [
   'float sbFbm(vec3 p) {',
   '  float soma = 0.0;',
   '  float amp = 0.5;',
-  '  for (int i = 0; i < 5; i++) {',
+  '  for (int i = 0; i < 6; i++) {',
   '    soma += amp * sbRuido(p);',
   '    p = p * 2.03 + vec3(1.7, 9.2, 4.1);',
   '    amp *= 0.5;',

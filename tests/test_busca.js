@@ -42,4 +42,14 @@ assert.deepStrictEqual(B.filtrarNotas(notas, 'diario', areas).map((n) => n.id), 
 assert.deepStrictEqual(B.filtrarNotas(notas, '', areas).map((n) => n.id), ['2', '1', '3'], 'termo vazio lista tudo');
 assert.deepStrictEqual(arr(B.filtrarNotas(notas, 'inexistente', areas)), []);
 
+// haQuanto: minutos e horas só quando existe mtime; sem ele, só o dia
+const agora = new Date(2026, 11, 23, 15, 0, 0).getTime(), s0 = agora / 1000;
+assert.strictEqual(B.haQuanto({ mtime: s0 - 39 * 60, alterada: '2026-12-23' }, agora), 'há 39 min');
+assert.strictEqual(B.haQuanto({ mtime: s0 - 5 * 3600, alterada: '2026-12-23' }, agora), 'há 5 h');
+assert.strictEqual(B.haQuanto({ alterada: '2026-12-23' }, agora), 'hoje');
+assert.strictEqual(B.haQuanto({ alterada: '2026-12-22' }, agora), 'ontem');
+assert.strictEqual(B.haQuanto({ alterada: '2026-12-20' }, agora), 'há 3 dias');
+assert.strictEqual(B.haQuanto({ alterada: '2026-01-02' }, agora), 'em 02/01/2026');
+assert.strictEqual(B.haQuanto({}, agora), '');
+
 console.log('test_busca: ok');

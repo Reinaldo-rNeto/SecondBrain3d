@@ -55,5 +55,20 @@ SB.busca = (function () {
     return lista;
   }
 
-  return { maisProximo: maisProximo, vizinhos: vizinhos, filtrarNotas: filtrarNotas };
+  // Há quanto tempo a nota mudou: "há 39 min", "há 5 h", "há 3 dias" ou a data.
+  // mtime = segundos (campo do data.js); sem ele só existe o dia, e aí não invento minuto.
+  function haQuanto(nota, agoraMs) {
+    var seg = typeof nota.mtime === 'number' ? agoraMs / 1000 - nota.mtime : null;
+    if (seg !== null && seg < 60) return 'agora mesmo';
+    if (seg !== null && seg < 3600) return 'há ' + Math.floor(seg / 60) + ' min';
+    if (seg !== null && seg < 86400) return 'há ' + Math.floor(seg / 3600) + ' h';
+    var p = String(nota.alterada || '').split('-');
+    if (p.length !== 3) return '';
+    var h = new Date(agoraMs), dias = Math.round((new Date(h.getFullYear(), h.getMonth(), h.getDate()) - new Date(+p[0], p[1] - 1, +p[2])) / 864e5);
+    if (dias <= 0) return 'hoje';
+    if (dias === 1) return 'ontem';
+    return dias < 30 ? 'há ' + dias + ' dias' : 'em ' + p[2] + '/' + p[1] + '/' + p[0];
+  }
+
+  return { haQuanto: haQuanto, maisProximo: maisProximo, vizinhos: vizinhos, filtrarNotas: filtrarNotas };
 })();

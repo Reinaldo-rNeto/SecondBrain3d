@@ -59,6 +59,7 @@ SB.criarPainel = function (ops) {
     }
 
     var info = el('dl', 'painel-info');
+    if (nota.resumo) elPainel.appendChild(el('p', 'painel-resumo', nota.resumo));
     [['Alterada', nota.alterada || 'sem data'], ['Ligações', String(nota.grau || 0)]]
       .concat(nota.status ? [['Status', nota.status]] : [])
       .forEach(function (par) {
@@ -187,8 +188,10 @@ SB.criarPainel = function (ops) {
   });
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
-    if (!elLista.hidden) fecharLista(); else ops.aoFechar();
+    if (e.defaultPrevented) return; // outro painel já usou este Esc
+    if (!elLista.hidden) { fecharLista(); e.preventDefault(); } else if (!elPainel.hidden) { ops.aoFechar(); e.preventDefault(); }
   });
 
-  return { abrir: abrir, fechar: fechar, definirDados: definirDados, abrirLista: abrirLista, fecharLista: fecharLista };
+  return { abrir: abrir, fechar: fechar, definirDados: definirDados, abrirLista: abrirLista, fecharLista: fecharLista,
+    aberto: function () { return !elPainel.hidden || !elLista.hidden; } };
 };

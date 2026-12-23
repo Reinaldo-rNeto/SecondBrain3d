@@ -1,24 +1,23 @@
 <!DOCTYPE html>
 <!--
-  Second Brain 3D: página principal (fase 5, Home).
+  Second Brain 3D: página principal.
 
-  O que faz: mostra o buraco negro (esfera, disco de acreção, anel de lente)
-  sobre um fundo de estrelas, nebulosa cinza e cometas, com bloom e câmera orbital.
-  Cada nota do vault é uma estrela, agrupada por área, com ligações e rótulos por área.
+  O que faz: mostra o vault do Obsidian como uma galáxia. No centro, um globo de arame (o vault); em volta,
+  anéis de poeira dourada e as notas como pontos claros. Passar o mouse numa nota acende todas as ligações dela.
 
   Como usar: dar duplo clique neste arquivo (abre por file://, sem servidor e sem internet).
   Para a página acompanhar o vault ao vivo, deixe rodando em outro terminal:
     python gerar.py --observar
+
+  Teclas: / buscar, N nomes das áreas, L ligações ao fundo, T passeio, Esc fechar.
 
   Perguntas rápidas:
   - Por que tantos <script> em vez de módulos? Módulos ES são bloqueados em file://.
     Cada script pendura o que cria em window.SB e o app.js junta tudo.
   - De onde vem o Three.js? vendor/three/, baixado uma vez do pacote three@0.147.0.
   - De onde vêm as notas? De data.js (gerado por gerar.py); o sincronia.js o recarrega sozinho.
-  - Quem cuida do clique? busca.js (escolha e filtro, puro), painel.js (detalhe e lista) e interacao.js
-    (ponteiro e voo da câmera). Passe o mouse numa estrela, clique, ou use o botão Páginas.
-  - O que é a Home? Painel de vidro com cartões e gráficos (home.js); abre ao carregar, "Explorar"
-    ou Esc fecham, o botão Home reabre. Clicar numa área ou nota fecha a Home e voa até lá.
+  - Onde foi parar a Home? No botão Home e no clique do globo. Ela não abre mais sozinha.
+  - E o Ultron? Abre esta mesma página com ?embutido=1 (js/embutido.js).
   - A ordem dos scripts importa? Sim: Three.js, depois os shaders e passes de pós-processamento,
     os controles, a configuração, as partes da cena e por último o app.js.
 -->
@@ -29,7 +28,7 @@
   <title>Second Brain 3D</title>
   <!-- PWA: instalar no celular (manifest, cor da barra e ícone do iOS) -->
   <link rel="manifest" href="manifest.webmanifest">
-  <meta name="theme-color" content="#05060e">
+  <meta name="theme-color" content="#030306">
   <link rel="icon" href="icones/icone-192.png">
   <link rel="apple-touch-icon" href="icones/icone-192.png">
   <link rel="stylesheet" href="css/estilo.css">
@@ -38,23 +37,36 @@
   <!-- O canvas do Three.js é colocado aqui pelo app.js -->
   <div id="cena"></div>
 
-  <!-- Rótulos das áreas (js/rotulos.js) e estado da sincronia com o vault (js/sincronia.js) -->
+  <!-- Nomes que acompanham a cena (js/rotulos.js) -->
   <div id="rotulos"></div>
-  <p id="sync"></p>
 
-  <!-- Barra superior (fase 4): botão da lista de páginas -->
+  <!-- Busca do topo (js/ajustes.js) -->
+  <div id="topo">
+    <input id="busca" type="text" placeholder="Buscar notas  /" aria-label="Buscar notas" autocomplete="off" spellcheck="false">
+    <div id="resultados" hidden></div>
+  </div>
+
+  <!-- Canto direito: estado da sincronia (js/sincronia.js) e botões -->
   <nav id="barra">
+    <p id="sync"></p>
     <button type="button" id="btn-home" aria-pressed="false">Home</button>
     <button type="button" id="btn-paginas">Páginas</button>
+    <button type="button" id="btn-ajustes" aria-pressed="false">Ajustes</button>
   </nav>
+  <aside id="ajustes" hidden aria-label="Ajustes"></aside>
 
-  <!-- Home (fase 5): cartões e gráficos; abre sozinha ao carregar (js/home.js) -->
+  <!-- Home: cartões e gráficos (js/home.js) -->
   <aside id="home" hidden aria-label="Visão geral do vault"></aside>
 
-  <!-- Tooltip do hover, painel de detalhe e lista de páginas (js/painel.js, js/interacao.js) -->
-  <div id="dica" hidden></div>
+  <!-- Caixa ao lado do mouse, detalhe da nota e lista de páginas (js/interacao.js, js/painel.js) -->
+  <div id="dica" hidden><strong></strong><span></span><p hidden></p></div>
   <aside id="painel" hidden aria-label="Detalhe da nota"></aside>
   <section id="lista" hidden aria-label="Páginas"></section>
+
+  <footer id="rodape" hidden>
+    <p>Cada nota, um ponto. Cada ligação, uma linha.</p>
+    <p><b>ARRASTE</b> girar <b>RODA</b> aproximar <b>CLIQUE</b> abrir <b>/</b> buscar <b>N</b> nomes <b>T</b> passeio</p>
+  </footer>
 
   <!-- Aparece só quando o navegador não tem WebGL -->
   <p id="erro" hidden>
@@ -80,7 +92,7 @@
   <script src="js/layout.js"></script>
   <script src="js/busca.js"></script>
   <script src="js/fundo.js"></script>
-  <script src="js/buracoNegro.js"></script>
+  <script src="js/nucleo.js"></script>
   <script src="js/estrelas.js"></script>
   <script src="js/galaxia.js"></script>
   <script src="js/rotulos.js"></script>
@@ -88,6 +100,8 @@
   <script src="js/home.js"></script>
   <script src="js/painel.js"></script>
   <script src="js/interacao.js"></script>
+  <script src="js/ajustes.js"></script>
+  <script src="js/embutido.js"></script>
   <script src="js/app.js"></script>
   <script src="js/pwa.js"></script>
 </body>
